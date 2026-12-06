@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+/* 디자인1: 파란 계열. 짙은 남색(ink) 버튼 + 밝은 파랑 강조, 둥근 알약 버튼, 그림자 카드 */
+:root {
+  --background: #f3f6fc;
+  --foreground: #0b1638;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: "Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕", system-ui, sans-serif;
+}
+
+@theme {
+  /* 짙은 남색: 주 버튼·선택된 메뉴 */
+  --color-ink: #0b1a45;
+  --color-ink-soft: #1b2d66;
+  /* 회색을 푸른빛 회색으로 */
+  --color-gray-50: #f6f8fc;
+  --color-gray-100: #edf1f8;
+  --color-gray-200: #dfe5f0;
+  --color-gray-300: #c9d2e3;
+  --color-gray-400: #98a3bd;
+  --color-gray-500: #66718d;
+  --color-gray-600: #4c5672;
+  --color-gray-700: #36405b;
+  --color-gray-800: #1f2943;
+  --color-gray-900: #0b1638;
+  --shadow-card: 0 1px 2px rgb(11 26 69 / 0.04), 0 4px 16px rgb(11 26 69 / 0.06);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  letter-spacing: -0.01em;
+}
+
+input[type="checkbox"], input[type="radio"] {
+  accent-color: #2563eb;
+}
