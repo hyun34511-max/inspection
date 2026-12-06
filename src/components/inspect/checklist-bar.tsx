@@ -42,13 +42,12 @@ export function ChecklistBar({ roundId, template, locked, onChange }: {
   return (
     <div className="mt-2 space-y-1.5">
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
-        <span className="shrink-0 font-semibold text-gray-800">점검표 양식</span>
         {template && <span className="min-w-0 break-all text-gray-600" aria-live="polite">
           {template.fileName} · 항목 {template.spec.items.length}개 ({template.spec.options.map(({ label }) => label).join("·")})
         </span>}
         {!locked && <>
           <label className={`relative inline-flex min-h-9 items-center overflow-hidden rounded-full border border-gray-300 bg-white px-3 text-xs font-semibold text-gray-700 hover:bg-gray-50 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-700 ${busy ? "pointer-events-none opacity-60" : "cursor-pointer"}`}>
-            {busy === "upload" ? "읽는 중…" : template ? "양식 바꾸기" : "양식 올리기 (hwpx)"}
+            {busy === "upload" ? "읽는 중…" : template ? "양식 바꾸기" : "양식 올리기"}
             {/* 안드로이드는 숨긴 input.click() 과 확장자만 있는 accept 에서 저장소를 열지 않습니다. */}
             <input type="file" accept="*/*" disabled={busy !== ""} aria-label="점검표 양식 파일 선택"
               className="absolute inset-0 z-10 block w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"

@@ -73,8 +73,8 @@ export default function DashboardPage() {
       )}
 
       <StatusCards counts={data.counts} percent={progressPercent(data.counts)} />
-      <ExportCard key={`download-${current.id}`} roundId={current.id} counts={data.counts} />
       <RoundMaterials key={`materials-${current.id}`} roundId={current.id} locked={current.locked} template={data.template} />
+      <ExportCard key={`download-${current.id}`} roundId={current.id} counts={data.counts} />
     </div>
   );
 }
