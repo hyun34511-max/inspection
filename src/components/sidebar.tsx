@@ -15,9 +15,13 @@ function NavigationProgress() {
   return pending ? <span role="status" className="ml-2 text-xs font-normal">여는 중…</span> : null;
 }
 
+// 점검 결과 입력은 왼쪽 메뉴에만 둡니다. 모바일 하단 탭에는 넣지 않습니다.
+const DESKTOP_ONLY_ITEMS = [{ label: "점검 결과 입력", href: "/inspect" }] as const;
+
 export function Sidebar({ mapKey, prepared }: { mapKey: string; prepared: boolean }) {
   const path = usePathname();
-  const items = prepared ? NAV_ITEMS : NAV_ITEMS.filter((item) => item.href !== "/map");
+  const shared = prepared ? NAV_ITEMS : NAV_ITEMS.filter((item) => item.href !== "/map");
+  const items = prepared ? [...shared, ...DESKTOP_ONLY_ITEMS] : shared;
   return (
     <nav aria-label="주 메뉴" className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-gray-200/70 bg-white md:flex">
       <Link href="/" className="flex items-center gap-2.5 px-5 py-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">

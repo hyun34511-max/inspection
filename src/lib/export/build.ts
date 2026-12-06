@@ -59,8 +59,8 @@ const fmtDate = (iso: string | null) => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 };
 
-// 업로드한 원본 엑셀 열 뒤에 붙는 점검 결과 열 (사용자 요청: 점검상태·점검결과·특이사항·점검일시, 그 뒤 사진 수)
-export const RESULT_COLUMNS = ["점검상태", "점검결과", "특이사항", "점검일시", "사진 수"];
+// 업로드한 원본 엑셀 열 뒤에 붙는 점검 결과 열. 특이사항은 결과 파일에 넣지 않습니다.
+export const RESULT_COLUMNS = ["점검상태", "점검결과", "점검일시", "사진 수"];
 // 원본 양식에 이미 있는 같은 뜻의 열 이름 (그 칸에 채우고 새 열은 붙이지 않음)
 const ALIASES: Record<string, string[]> = { 점검일시: ["점검일자"] };
 
@@ -68,12 +68,11 @@ const ALIASES: Record<string, string[]> = { 점검일시: ["점검일자"] };
 // 원본에 같은 이름의 열(예: 업로드 양식의 빈 '점검상태'·'점검결과' 칸)이 있으면 새 열을 덧붙이지 않고 그 칸에 결과를 채웁니다.
 export function sheetRows(data: ExportData): unknown[][] {
   const target = (c: string) => [c, ...(ALIASES[c] ?? [])].find((n) => data.headers.includes(n)) ?? c;
-  const head = [...data.headers, ...RESULT_COLUMNS.filter((c) => !data.headers.includes(target(c)))];
+  const head = [...data.headers, ...RESULT_COLUMNS.filter((c) => !data.headers.includes(target(c)))].filter((h) => h !== "특이사항");
   const body = data.rows.map((r) => {
     const values: Record<string, unknown> = {
       점검상태: STATUS_META[r.status].label,
       점검결과: r.resultText,
-      특이사항: r.note,
       점검일시: fmtDate(r.inspectedAt),
       "사진 수": r.photos.length,
     };

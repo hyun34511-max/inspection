@@ -40,11 +40,8 @@ export function ChecklistBar({ roundId, template, locked, onChange }: {
   }
 
   return (
-    <div className="mt-2 space-y-1.5">
+    <div className="space-y-1.5">
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
-        {template && <span className="min-w-0 break-all text-gray-600" aria-live="polite">
-          {template.fileName} · 항목 {template.spec.items.length}개 ({template.spec.options.map(({ label }) => label).join("·")})
-        </span>}
         {!locked && <>
           <label className={`relative inline-flex min-h-9 items-center overflow-hidden rounded-full border border-gray-300 bg-white px-3 text-xs font-semibold text-gray-700 hover:bg-gray-50 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-700 ${busy ? "pointer-events-none opacity-60" : "cursor-pointer"}`}>
             {busy === "upload" ? "읽는 중…" : template ? "양식 바꾸기" : "양식 올리기"}

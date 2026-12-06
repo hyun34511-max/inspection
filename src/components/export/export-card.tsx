@@ -47,7 +47,7 @@ export function ExportCard({ roundId, counts }: { roundId: string; counts: Recor
       const XLSX = await import("@e965/xlsx");
       const ws = XLSX.utils.aoa_to_sheet(sheetRows(data));
       const head = sheetRows({ ...data, rows: [] })[0] as string[];
-      ws["!cols"] = head.map((h) => ({ wch: ["점검결과", "특이사항"].includes(h) ? 40 : Math.min(30, Math.max(10, h.length * 2 + 2)) }));
+      ws["!cols"] = head.map((h) => ({ wch: h === "점검결과" ? 40 : Math.min(30, Math.max(10, h.length * 2 + 2)) }));
       ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: data.rows.length, c: head.length - 1 } }) };
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "점검결과");

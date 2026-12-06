@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { STATUS_META, STATUS_ORDER, type TargetStatus } from "@/lib/targets/status";
+import { RoundMaterials } from "@/components/home/round-materials";
 import { ResultForm } from "./result-form";
 import type { ChecklistAnswers, ChecklistTemplate } from "@/lib/checklist/hwpx";
 
@@ -10,7 +11,7 @@ export type InspectResult = { resultText: string; note: string; inspectedAt: str
 export type InspectTarget = { id: string; rowNo: number | null; name: string | null; address: string | null; status: TargetStatus; result: InspectResult | null };
 
 // 점검 결과 입력: 왼쪽 점검지 목록 + 오른쪽 입력 패널 (휴대폰에서는 목록 → 전체 화면 입력)
-export function InspectView({ roundName, locked, targets, template, initialId, backTo = null, closeMapInspection }: { roundId: string; roundName: string; locked: boolean; targets: InspectTarget[]; template: ChecklistTemplate | null; initialId: string | null; backTo?: string | null; closeMapInspection?: (saved: boolean) => void }) {
+export function InspectView({ roundId, roundName, locked, targets, template, initialId, backTo = null, closeMapInspection }: { roundId: string; roundName: string; locked: boolean; targets: InspectTarget[]; template: ChecklistTemplate | null; initialId: string | null; backTo?: string | null; closeMapInspection?: (saved: boolean) => void }) {
   const router = useRouter();
   const returnsToMap = Boolean(closeMapInspection || backTo);
   const [saved, setSaved] = useState<string | null>(null);
@@ -60,16 +61,19 @@ export function InspectView({ roundName, locked, targets, template, initialId, b
 
   return (
     <div className="space-y-3">
-      <div className={sel ? "hidden md:block" : ""}>
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink md:text-3xl">점검 결과 입력</h1>
-        <p className="mt-1 text-sm text-gray-500">
-          <b className="text-blue-600">{roundName}</b> · 점검지를 고르고 상태·결과·사진을 입력하세요.
-          {locked && <span className="ml-1 text-red-700">잠긴 회차라 조회만 할 수 있습니다.</span>}
-        </p>
+      <div className={sel ? "hidden space-y-3 md:block" : "space-y-3"}>
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-ink md:text-3xl">점검 결과 입력</h1>
+          <p className="mt-1 text-sm text-gray-500">
+            <b className="text-blue-600">{roundName}</b> · 점검지를 고르고 상태·결과·사진을 입력하세요.
+            {locked && <span className="ml-1 text-red-700">잠긴 회차라 조회만 할 수 있습니다.</span>}
+          </p>
+        </div>
+        <RoundMaterials roundId={roundId} locked={locked} template={template} />
       </div>
 
       {saved && !sel && <p role="status" className="rounded-xl bg-green-50 px-3 py-2 text-sm text-green-800">{saved}</p>}
-      <div className="grid gap-3 md:h-[calc(100vh-12.5rem)] md:min-h-[28rem] md:grid-cols-[20rem_1fr]">
+      <div className="grid gap-3 md:h-[calc(100vh-23rem)] md:min-h-[22rem] md:grid-cols-[20rem_1fr]">
         <aside aria-label="점검지 목록" className={`${sel ? "hidden" : "flex"} min-h-0 flex-col rounded-2xl border border-gray-200/70 bg-white shadow-card md:flex`}>
           <div className="space-y-2 border-b border-gray-100 p-3">
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="점검지명·주소 검색" aria-label="점검지 검색"
