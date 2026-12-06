@@ -4,7 +4,7 @@ import { photoNames, safeName, sheetRows, type ExportRow } from "@/lib/export/bu
 const row = (name: string | null, n: number, rowNo = 1): ExportRow => ({ rowNo, name, raw: { 주소: "a" }, status: "done", resultText: "", note: "", inspectedAt: null, photos: Array.from({ length: n }, (_, i) => `p${i}`) });
 
 describe("photoNames", () => {
-  it("1장이면 대상지명.jpg, 여러 장이면 1,2,3", () => {
+  it("1장이면 점검지명.jpg, 여러 장이면 1,2,3", () => {
     expect(photoNames([row("임동", 1), row("용봉동", 3)])).toEqual([["임동.jpg"], ["용봉동1.jpg", "용봉동2.jpg", "용봉동3.jpg"]]);
   });
   it("사진 없으면 빈 목록", () => expect(photoNames([row("a", 0)])).toEqual([[]]));

@@ -23,7 +23,7 @@ async function geocodeCached(address: string, fetcher: KakaoFetch): Promise<Geoc
   return r;
 }
 
-// 대상지 한 곳 변환: 주 주소 → (실패 시) 보조 주소
+// 점검지 한 곳 변환: 주 주소 → (실패 시) 보조 주소
 export async function geocodeTarget(t: TargetRow, overrideAddress?: string, fetcher: KakaoFetch = kakaoFetch) {
   const primary = overrideAddress ?? t.address_raw ?? "";
   let r = await geocodeCached(primary, fetcher);

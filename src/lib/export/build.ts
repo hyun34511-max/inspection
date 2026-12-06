@@ -25,7 +25,7 @@ export function checklistNames(rows: ExportRow[]) {
   const used = new Set<string>();
   const key = (v: string) => v.normalize("NFC").toLowerCase();
   return rows.map((row) => {
-    const base = safeName(row.name || (row.rowNo ? `대상지 ${row.rowNo}행` : "이름없음"));
+    const base = safeName(row.name || (row.rowNo ? `점검지 ${row.rowNo}행` : "이름없음"));
     let name = base;
     const rowLabel = `(엑셀 ${row.rowNo ?? "?"}행)`;
     for (let n = 1; used.has(key(name)); n++) {
@@ -37,8 +37,8 @@ export function checklistNames(rows: ExportRow[]) {
   });
 }
 
-// 사진 파일 이름: 대상지명.jpg, 여러 장이면 대상지명1.jpg, 대상지명2.jpg …
-// 대상지명이 겹치면 두 번째부터 '대상지명(엑셀 N행)' 으로 구분
+// 사진 파일 이름: 점검지명.jpg, 여러 장이면 점검지명1.jpg, 점검지명2.jpg …
+// 점검지명이 겹치면 두 번째부터 '점검지명(엑셀 N행)' 으로 구분
 export function photoNames(rows: ExportRow[]): string[][] {
   const used = new Set<string>();
   return rows.map((r) => {

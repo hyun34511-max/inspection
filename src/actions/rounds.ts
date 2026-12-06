@@ -73,7 +73,7 @@ export async function deleteRound(roundId: string): Promise<{ error: string } | 
     more.uploads = uploadRows.length === pageSize;
   }
 
-  // 회차가 삭제되면 대상지·결과·사진 기록·방문 계획도 함께 삭제됩니다.
+  // 회차가 삭제되면 점검지·결과·사진 기록·방문 계획도 함께 삭제됩니다.
   const { data: deleted, error } = await supa.from("rounds").delete().eq("id", round.id).eq("locked", false).select("id").maybeSingle();
   if (error || !deleted) return { error: "회차를 삭제하지 못했어요. 잠금 상태를 확인하고 다시 시도해 주세요." };
 

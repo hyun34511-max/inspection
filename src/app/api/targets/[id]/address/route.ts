@@ -16,7 +16,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   const supa = db();
   const { data: t } = await supa.from("round_targets").select("id, address_raw, address_alt").eq("id", id).maybeSingle();
-  if (!t) return NextResponse.json({ error: "대상지를 찾을 수 없습니다." }, { status: 404 });
+  if (!t) return NextResponse.json({ error: "점검지를 찾을 수 없습니다." }, { status: 404 });
   const { error } = await supa.from("round_targets").update({ address_raw: fixed }).eq("id", id);
   if (error) return NextResponse.json({ error: error.message }, { status: 409 });
   try {

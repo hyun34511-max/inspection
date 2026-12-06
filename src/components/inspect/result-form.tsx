@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { STATUS_META, STATUS_ORDER, type TargetStatus } from "@/lib/targets/status";
 import { MAX_PHOTOS, MAX_TEXT } from "@/lib/results/rules";
 import type { InspectTarget } from "./inspect-view";
@@ -35,7 +35,7 @@ async function compress(src: File): Promise<NewPhoto> {
   return { file, url: URL.createObjectURL(file), w: bmp?.width ?? 0, h: bmp?.height ?? 0 };
 }
 
-export function ResultForm({ target, locked, template, savedTemplate, mobileTemplateBar, backLabel, onBack, onSaved }: { target: InspectTarget; locked: boolean; template: ChecklistTemplate | null; savedTemplate: ChecklistTemplate | null; mobileTemplateBar: ReactNode; backLabel: string; onBack: () => void; onSaved: (at: string) => void }) {
+export function ResultForm({ target, locked, template, savedTemplate, backLabel, onBack, onSaved }: { target: InspectTarget; locked: boolean; template: ChecklistTemplate | null; savedTemplate: ChecklistTemplate | null; backLabel: string; onBack: () => void; onSaved: (at: string) => void }) {
   const r = target.result;
   const [status, setStatus] = useState<TargetStatus>(target.status);
   const [resultText, setResultText] = useState(r?.resultText ?? "");
@@ -78,7 +78,7 @@ export function ResultForm({ target, locked, template, savedTemplate, mobileTemp
     const msgs: string[] = [];
     const skipped = all.filter((f) => !isImage(f)).map((f) => f.name);
     if (skipped.length) msgs.push(`사진 파일이 아니라서 뺐습니다: ${skipped.join(", ")}`);
-    if (files.length > room) msgs.push(`사진은 대상지당 ${MAX_PHOTOS}장까지입니다. ${room}장만 추가합니다.`);
+    if (files.length > room) msgs.push(`사진은 점검지당 ${MAX_PHOTOS}장까지입니다. ${room}장만 추가합니다.`);
     setBusy("photo");
     const out: NewPhoto[] = [];
     const failed: string[] = [];
@@ -146,7 +146,6 @@ export function ResultForm({ target, locked, template, savedTemplate, mobileTemp
         </div>
       </fieldset>
 
-      <div className="md:hidden">{mobileTemplateBar}</div>
       {template && <ChecklistFields spec={template.spec} answers={draft.answers} disabled={ro}
         onEdit={(id, answer) => setDraft((prev) => ({ ...prev, answers: { ...prev.answers, [id]: answer } }))} />}
 

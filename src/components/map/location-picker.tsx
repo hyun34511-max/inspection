@@ -51,7 +51,7 @@ export function LocationPicker({ targetId, center, onSaved, onCancel }: {
 
   return (
     <div className="mt-3 space-y-2">
-      <p className="text-xs text-gray-600">지도에서 대상지 위치를 누른 뒤 저장하세요.</p>
+      <p className="text-xs text-gray-600">지도에서 점검지 위치를 누른 뒤 저장하세요.</p>
       <div className="relative h-64 overflow-hidden rounded-xl border border-gray-200 bg-gray-100">
         <div ref={el} className="h-full w-full" aria-label="위치 지정 지도" />
       </div>

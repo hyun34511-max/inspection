@@ -12,14 +12,14 @@ const fail = (error: string, status = 400) => NextResponse.json({ error }, { sta
 const text = (v: FormDataEntryValue | null, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
 // 점검 결과 저장: 상태·결과·점검표·사진. 점검일자는 저장 시각으로 서버가 기록합니다.
-// 결과는 회차별 대상지(round_targets)에 붙으므로 다른 회차에 영향이 없습니다.
+// 결과는 회차별 점검지(round_targets)에 붙으므로 다른 회차에 영향이 없습니다.
 export async function POST(req: Request) {
   if (!rateLimit(`result:${clientIp(req)}`, 60, 60_000)) return fail("요청이 너무 많습니다. 잠시 후 다시 시도하세요.", 429);
   const form = await req.formData().catch(() => null);
   if (!form) return fail("요청 형식이 올바르지 않습니다.");
   const targetId = text(form.get("targetId"), 100);
   const status = text(form.get("status"), 20) as (typeof STATUSES)[number];
-  if (!targetId) return fail("대상지를 고르세요.");
+  if (!targetId) return fail("점검지를 고르세요.");
   if (!STATUSES.includes(status)) return fail("점검 상태를 고르세요.");
   const keep = JSON.parse(text(form.get("keep"), 5000) || "[]") as string[];
   const dims = JSON.parse(text(form.get("dims"), 5000) || "[]") as { w: number; h: number }[];
@@ -31,7 +31,7 @@ export async function POST(req: Request) {
 
   const supa = db();
   const { data: target } = await supa.from("round_targets").select("id, round_id").eq("id", targetId).maybeSingle();
-  if (!target) return fail("대상지를 찾을 수 없습니다.", 404);
+  if (!target) return fail("점검지를 찾을 수 없습니다.", 404);
   const rawChecklist = form.get("checklist");
   let checklistFields: { checklist?: ReturnType<typeof stampAnswers> } = {};
   if (rawChecklist !== null) {
@@ -46,7 +46,7 @@ export async function POST(req: Request) {
   const { data: prev } = await supa.from("inspection_results").select("id, result_photos(id, storage_path)").eq("round_target_id", targetId).maybeSingle();
   const oldPhotos = (prev?.result_photos ?? []) as { id: string; storage_path: string }[];
   const kept = oldPhotos.filter((p) => keep.includes(p.id));
-  if (kept.length + files.length > MAX_PHOTOS) return fail(`사진은 대상지당 ${MAX_PHOTOS}장까지입니다.`);
+  if (kept.length + files.length > MAX_PHOTOS) return fail(`사진은 점검지당 ${MAX_PHOTOS}장까지입니다.`);
 
   const now = new Date().toISOString();
   // 새 입력 화면에서 빠진 특이사항은 기존 기록을 덮어쓰지 않습니다.

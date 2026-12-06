@@ -3,13 +3,15 @@ import { getCurrentRound } from "@/lib/rounds/current";
 import { getGeocodeCount } from "@/lib/geocode/service";
 import { statusCounts } from "@/lib/targets/counts";
 import { progressPercent } from "@/lib/targets/progress";
+import { readChecklist } from "@/lib/checklist/load";
 import { StatusCards } from "@/components/dashboard/status-cards";
 import { ExportCard } from "@/components/export/export-card";
+import { SetupFlow } from "@/components/home/setup-flow";
+import { RoundMaterials } from "@/components/home/round-materials";
 
 export const dynamic = "force-dynamic";
 
-// 대시보드는 점검 현황만 보여 줍니다. 회차 관리는 상단 회차 목록의 + 버튼, 업로드는 상단 버튼에 있습니다.
-// 상태는 완료·미완료·보류 3가지. 점검 전 대상지는 미완료로 집계합니다.
+// 점검지가 없으면 회차 → 엑셀 → 지도 준비 화면, 있으면 현황과 이번 회차 자료를 보여 줍니다.
 
 export default async function DashboardPage() {
   const round = await getCurrentRound().catch(() => null);
@@ -22,17 +24,24 @@ export default async function DashboardPage() {
   const total = counts ? Object.values(counts).reduce((a, b) => a + b, 0) : 0;
   const issues = failed + multiple;
 
+  if (!round || total === 0) {
+    return <SetupFlow round={round} />;
+  }
+
+  const checklist = await readChecklist(round.id).catch(() => null);
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink md:text-4xl">대시보드</h1>
-        <p className="mt-2 text-sm text-gray-500 md:text-base">
-          {round ? (
-            <>선택한 회차: <b className="text-blue-600">{round.name}</b> · 대상지 {total.toLocaleString()}곳</>
-          ) : (
-            <>아직 점검 회차가 없습니다. 상단 회차 목록을 펼쳐 맨 아래 + 를 눌러 회차를 만드세요.</>
-          )}
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-ink md:text-4xl">대시보드</h1>
+          <p className="mt-2 text-sm text-gray-500 md:text-base">
+            선택한 회차: <b className="text-blue-600">{round.name}</b> · 점검지 {total.toLocaleString()}곳
+          </p>
+        </div>
+        <Link href="/map" className="inline-flex min-h-10 items-center rounded-full bg-ink px-5 py-2 text-sm font-semibold text-white hover:bg-ink-soft">
+          지도에서 보기
+        </Link>
       </div>
 
       {(pending > 0 || issues > 0) && (
@@ -53,9 +62,11 @@ export default async function DashboardPage() {
       {counts && (
         <>
           <StatusCards counts={counts} percent={progressPercent(counts)} />
-          <ExportCard key={round!.id} counts={counts} />
+          <ExportCard key={round.id} counts={counts} />
         </>
       )}
+
+      <RoundMaterials key={round.id} roundId={round.id} locked={round.locked} template={checklist?.template ?? null} />
     </div>
   );
 }

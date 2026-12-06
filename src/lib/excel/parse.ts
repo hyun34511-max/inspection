@@ -4,12 +4,12 @@ export type Cell = string | number | boolean | null | undefined;
 export type ColumnMap = {
   address: string | null;     // 주소 열 (필수)
   addressAlt: string | null;  // 보조 주소 열 (주 주소가 비었거나 변환 실패 시 사용)
-  name: string | null;        // 대상지 이름 열
-  key: string | null;         // 관리번호 열 (회차 간 같은 대상지를 묶는 데 사용)
+  name: string | null;        // 점검지 이름 열
+  key: string | null;         // 관리번호 열 (회차 간 같은 점검지를 묶는 데 사용)
 };
 
 const ADDRESS_WORDS = ["도로명주소", "소재지도로명", "도로명", "주소", "소재지", "지번주소", "지번", "위치", "address"];
-const NAME_WORDS = ["업소명", "상호", "사업장명", "시설명", "대상지명", "대상지", "업체명", "명칭", "건물명", "이름", "성명", "name"];
+const NAME_WORDS = ["업소명", "상호", "사업장명", "시설명", "점검지명", "대상지명", "점검지", "대상지", "업체명", "명칭", "건물명", "이름", "성명", "name"];
 const KEY_WORDS = ["관리번호", "고유번호", "인허가번호", "허가번호", "등록번호", "번호", "id"];
 
 export const norm = (v: Cell) => (v === null || v === undefined ? "" : String(v)).replace(/\s+/g, " ").trim();

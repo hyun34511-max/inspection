@@ -20,6 +20,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     .select("id")
     .maybeSingle();
   if (error) return NextResponse.json({ error: error.message }, { status: 409 });
-  if (!data) return NextResponse.json({ error: "대상지를 찾을 수 없습니다." }, { status: 404 });
+  if (!data) return NextResponse.json({ error: "점검지를 찾을 수 없습니다." }, { status: 404 });
   return NextResponse.json({ ok: true });
 }

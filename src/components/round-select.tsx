@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { deleteRound, selectRound } from "@/actions/rounds";
 import { CreateRoundForm } from "@/components/rounds/create-round-form";
+import { RouteLoading } from "@/components/route-loading";
 
 export type RoundItem = { id: string; name: string; count: number; locked: boolean };
 
@@ -77,6 +78,7 @@ export function RoundSelect({ rounds, currentId, autoManage = false }: { rounds:
 
   return (
     <div ref={boxRef} className="relative">
+      {(pending || deletePending) && <RouteLoading cover />}
       <button ref={btnRef} type="button" aria-label="점검 회차" aria-expanded={mode !== "closed"}
         onClick={() => setMode((m) => (m === "closed" ? "list" : "closed"))} disabled={pending}
         className="flex max-w-[55vw] items-center gap-2 rounded-full border border-gray-300 bg-white px-3.5 py-1.5 text-sm font-semibold hover:bg-gray-50 disabled:opacity-60">

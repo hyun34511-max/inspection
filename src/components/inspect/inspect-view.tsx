@@ -1,25 +1,19 @@
 "use client";
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { STATUS_META, STATUS_ORDER, type TargetStatus } from "@/lib/targets/status";
 import { ResultForm } from "./result-form";
-import { ChecklistBar } from "./checklist-bar";
 import type { ChecklistAnswers, ChecklistTemplate } from "@/lib/checklist/hwpx";
 
 export type InspectResult = { resultText: string; note: string; inspectedAt: string; photos: string[]; checklist?: ChecklistAnswers };
 export type InspectTarget = { id: string; rowNo: number | null; name: string | null; address: string | null; status: TargetStatus; result: InspectResult | null };
 
-// 점검 결과 입력: 왼쪽 대상지 목록 + 오른쪽 입력 패널 (휴대폰에서는 목록 → 전체 화면 입력)
-export function InspectView({ roundId, roundName, locked, targets, template, initialId, backTo = null, closeMapInspection }: { roundId: string; roundName: string; locked: boolean; targets: InspectTarget[]; template: ChecklistTemplate | null; initialId: string | null; backTo?: string | null; closeMapInspection?: (saved: boolean) => void }) {
+// 점검 결과 입력: 왼쪽 점검지 목록 + 오른쪽 입력 패널 (휴대폰에서는 목록 → 전체 화면 입력)
+export function InspectView({ roundName, locked, targets, template, initialId, backTo = null, closeMapInspection }: { roundId: string; roundName: string; locked: boolean; targets: InspectTarget[]; template: ChecklistTemplate | null; initialId: string | null; backTo?: string | null; closeMapInspection?: (saved: boolean) => void }) {
   const router = useRouter();
   const returnsToMap = Boolean(closeMapInspection || backTo);
   const [saved, setSaved] = useState<string | null>(null);
-  const [replacement, setReplacement] = useState<{ roundId: string; template: ChecklistTemplate | null } | null>(null);
-  const activeTemplate = replacement?.roundId === roundId ? replacement.template : template;
-  const checklistBar = <ChecklistBar roundId={roundId} template={activeTemplate} locked={locked} onChange={(next) => {
-    setReplacement({ roundId, template: next });
-    if (!next) router.refresh();
-  }} />;
   const [selId, setSelId] = useState<string | null>(targets.some((t) => t.id === initialId) ? initialId : null);
   const [q, setQ] = useState("");
   const [statuses, setStatuses] = useState<Set<TargetStatus>>(() => new Set(STATUS_ORDER));
@@ -37,7 +31,7 @@ export function InspectView({ roundId, roundName, locked, targets, template, ini
   function choose(id: string | null) {
     setSelId(id);
     if (id) setSaved(null);
-    // 새로고침해도 같은 대상지가 열리도록 주소에 남김
+    // 새로고침해도 같은 점검지가 열리도록 주소에 남김
     try {
       const params = new URLSearchParams();
       if (id) params.set("id", id);
@@ -59,8 +53,7 @@ export function InspectView({ roundId, roundName, locked, targets, template, ini
     return (
       <div>
         <h1 className="text-2xl font-extrabold tracking-tight text-ink md:text-3xl">점검 결과 입력</h1>
-        {checklistBar}
-        <p className="mt-2 text-sm text-gray-500"><b className="text-blue-600">{roundName}</b> 회차에 등록된 대상지가 없습니다. 상단 ‘엑셀 업로드’로 대상지를 올려 주세요.</p>
+        <p className="mt-2 text-sm text-gray-500"><b className="text-blue-600">{roundName}</b> 회차에 등록된 점검지가 없습니다. <Link href="/" className="font-semibold text-blue-700 underline">점검 준비</Link>에서 엑셀을 올려 주세요.</p>
       </div>
     );
   }
@@ -70,17 +63,16 @@ export function InspectView({ roundId, roundName, locked, targets, template, ini
       <div className={sel ? "hidden md:block" : ""}>
         <h1 className="text-2xl font-extrabold tracking-tight text-ink md:text-3xl">점검 결과 입력</h1>
         <p className="mt-1 text-sm text-gray-500">
-          <b className="text-blue-600">{roundName}</b> · 대상지를 고르고 상태·결과·사진을 입력하세요.
+          <b className="text-blue-600">{roundName}</b> · 점검지를 고르고 상태·결과·사진을 입력하세요.
           {locked && <span className="ml-1 text-red-700">잠긴 회차라 조회만 할 수 있습니다.</span>}
         </p>
-        {checklistBar}
       </div>
 
       {saved && !sel && <p role="status" className="rounded-xl bg-green-50 px-3 py-2 text-sm text-green-800">{saved}</p>}
       <div className="grid gap-3 md:h-[calc(100vh-12.5rem)] md:min-h-[28rem] md:grid-cols-[20rem_1fr]">
-        <aside aria-label="대상지 목록" className={`${sel ? "hidden" : "flex"} min-h-0 flex-col rounded-2xl border border-gray-200/70 bg-white shadow-card md:flex`}>
+        <aside aria-label="점검지 목록" className={`${sel ? "hidden" : "flex"} min-h-0 flex-col rounded-2xl border border-gray-200/70 bg-white shadow-card md:flex`}>
           <div className="space-y-2 border-b border-gray-100 p-3">
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="대상지명·주소 검색" aria-label="대상지 검색"
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="점검지명·주소 검색" aria-label="점검지 검색"
               className="w-full rounded-full border border-transparent bg-gray-100 px-4 py-2 text-base outline-none focus:border-blue-400 focus:bg-white md:text-sm" />
             <div className="flex flex-wrap gap-1.5" aria-label="상태 필터">
               {STATUS_ORDER.map((s) => {
@@ -112,13 +104,13 @@ export function InspectView({ roundId, roundName, locked, targets, template, ini
                 </li>
               );
             })}
-            {listed.length === 0 && <li className="px-3 py-6 text-center text-sm text-gray-500">조건에 맞는 대상지가 없습니다.</li>}
+            {listed.length === 0 && <li className="px-3 py-6 text-center text-sm text-gray-500">조건에 맞는 점검지가 없습니다.</li>}
           </ul>
         </aside>
 
         <section aria-label="결과 입력" className={`${sel ? "block" : "hidden"} min-h-0 overflow-y-auto rounded-2xl border border-gray-200/70 bg-white shadow-card md:block`}>
           {sel ? (
-            <ResultForm key={sel.id} target={sel} locked={locked} template={activeTemplate} savedTemplate={template} mobileTemplateBar={checklistBar} backLabel={returnsToMap ? "← 지도로" : "← 목록"} onBack={() => {
+            <ResultForm key={sel.id} target={sel} locked={locked} template={template} savedTemplate={template} backLabel={returnsToMap ? "← 지도로" : "← 목록"} onBack={() => {
               if (closeMapInspection) return closeMapInspection(false);
               if (backTo) return router.push(backTo);
               choose(null);
@@ -132,7 +124,7 @@ export function InspectView({ roundId, roundName, locked, targets, template, ini
                 setSaved(`‘${sel.name || "(이름 없음)"}’ 저장했습니다 · ${at}`);
               }} />
           ) : (
-            <p className="flex h-full items-center justify-center p-6 text-sm text-gray-500">왼쪽 목록에서 대상지를 고르세요.</p>
+            <p className="flex h-full items-center justify-center p-6 text-sm text-gray-500">왼쪽 목록에서 점검지를 고르세요.</p>
           )}
         </section>
       </div>

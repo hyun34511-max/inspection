@@ -5,11 +5,11 @@
 -- 모든 테이블에 RLS 를 켜고 정책을 두지 않아 anon 키로는 아무것도 읽거나 쓸 수 없게 하고,
 -- Next.js 서버만 service_role 키로 DB 를 다룹니다.
 --
--- 회차 분리 원칙: 점검 결과는 회차별 대상지(round_targets)에 붙고, 모든 회차 데이터는 round_id 로 묶입니다.
+-- 회차 분리 원칙: 점검 결과는 회차별 점검지(round_targets)에 붙고, 모든 회차 데이터는 round_id 로 묶입니다.
 
 -- ───────── 공통 타입 ─────────
 create type round_status as enum ('active', 'closed');
-create type target_status as enum ('done', 'incomplete', 'on_hold'); -- 완료/미완료/보류. 점검 전 대상지는 '미완료' (0003 에서 기본값 변경)
+create type target_status as enum ('done', 'incomplete', 'on_hold'); -- 완료/미완료/보류. 점검 전 점검지는 '미완료' (0003 에서 기본값 변경)
 create type geocode_status as enum ('pending', 'success', 'multiple', 'failed', 'manual');
 create type route_end_mode as enum ('return_to_start', 'end_at_last');
 
@@ -39,7 +39,7 @@ create table upload_batches (
   created_at timestamptz not null default now()
 );
 
--- ───────── 대상지 마스터 (회차 간 이력 묶음용) ─────────
+-- ───────── 점검지 마스터 (회차 간 이력 묶음용) ─────────
 create table sites (
   id uuid primary key default gen_random_uuid(),
   site_key text not null unique, -- 관리번호 또는 정리된 주소
@@ -50,7 +50,7 @@ create table sites (
   created_at timestamptz not null default now()
 );
 
--- ───────── 회차별 대상지 ─────────
+-- ───────── 회차별 점검지 ─────────
 create table round_targets (
   id uuid primary key default gen_random_uuid(),
   round_id uuid not null references rounds(id) on delete cascade,
@@ -73,7 +73,7 @@ create index round_targets_round_idx on round_targets(round_id);
 create index round_targets_round_status_idx on round_targets(round_id, status);
 create index round_targets_site_idx on round_targets(site_id);
 
--- ───────── 점검 결과 (회차 대상지 1건당 1건) ─────────
+-- ───────── 점검 결과 (회차 점검지 1건당 1건) ─────────
 -- 로그인이 없으므로 담당자는 입력 화면에서 이름을 직접 적습니다(브라우저에 기억).
 create table inspection_results (
   id uuid primary key default gen_random_uuid(),
@@ -131,7 +131,7 @@ create table geocode_cache (
   updated_at timestamptz not null default now()
 );
 
--- ───────── 결과 저장 시 대상지 현재 상태 동기화 ─────────
+-- ───────── 결과 저장 시 점검지 현재 상태 동기화 ─────────
 create or replace function public.sync_target_status()
 returns trigger language plpgsql as $$
 begin

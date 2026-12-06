@@ -6,7 +6,7 @@ import { clientIp, rateLimit } from "@/lib/rate-limit";
 export const runtime = "nodejs";
 const PER_CALL = 10;
 
-// 대기 중인 대상지를 10곳씩 좌표로 변환합니다. 화면이 남은 건이 0이 될 때까지 반복 호출합니다.
+// 대기 중인 점검지를 10곳씩 좌표로 변환합니다. 화면이 남은 건이 0이 될 때까지 반복 호출합니다.
 export async function POST(req: Request) {
   if (!rateLimit(`geocode:${clientIp(req)}`, 120, 60_000)) {
     return NextResponse.json({ error: "요청이 너무 많습니다. 잠시 후 다시 시도하세요." }, { status: 429 });

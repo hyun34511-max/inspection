@@ -71,13 +71,13 @@ export async function POST(req: Request) {
   }
   await supa.from("upload_batches").update({ file_path: path }).eq("id", batch.id);
 
-  // 3) 대상지 마스터(sites) 연결: 관리번호가 있으면 그것, 없으면 정리된 주소
+  // 3) 점검지 마스터(sites) 연결: 관리번호가 있으면 그것, 없으면 정리된 주소
   const { address, addressAlt, name, key } = meta.columnMap;
   const prepared = meta.rows.map((r) => {
     const addr = address ? (r.data[address] ?? "").trim() : "";
     const alt = addressAlt ? (r.data[addressAlt] ?? "").trim() : "";
     const siteKey = (key && r.data[key]?.trim()) || cleanAddress(addr || alt);
-    // 대상지명 열을 못 찾으면 그 행의 앞쪽 값 3개를 이어 이름으로 씀 (목록에서 구분할 수 있게)
+    // 점검지명 열을 못 찾으면 그 행의 앞쪽 값 3개를 이어 이름으로 씀 (목록에서 구분할 수 있게)
     const fallback = Object.values(r.data).map((v) => String(v ?? "").trim()).filter(Boolean).slice(0, 3).join(" · ") || null;
     return { r, addr, alt, siteKey, name: name ? r.data[name]?.trim() || fallback : fallback };
   });
@@ -89,11 +89,11 @@ export async function POST(req: Request) {
       return { site_key: k, name: p.name, address: p.addr || p.alt };
     });
     const { data, error } = await supa.from("sites").upsert(chunk, { onConflict: "site_key", ignoreDuplicates: false }).select("id, site_key");
-    if (error) return fail(`대상지 마스터 저장 실패: ${error.message}`, 500);
+    if (error) return fail(`점검지 마스터 저장 실패: ${error.message}`, 500);
     data?.forEach((s) => siteIdByKey.set(s.site_key, s.id));
   }
 
-  // 4) 회차 대상지 등록 (원본 행 전체를 raw_data 로 보존)
+  // 4) 회차 점검지 등록 (원본 행 전체를 raw_data 로 보존)
   const targets = prepared.map((p) => ({
     round_id: meta.roundId,
     batch_id: batch.id,
@@ -109,22 +109,22 @@ export async function POST(req: Request) {
   for (let i = 0; i < targets.length; i += 500) {
     const { error } = await supa.from("round_targets").insert(targets.slice(i, i + 500));
     if (error) {
-      // 일부만 들어가는 일이 없도록 이번 업로드분을 모두 되돌림 (대상지 먼저, 그다음 업로드 기록)
+      // 일부만 들어가는 일이 없도록 이번 업로드분을 모두 되돌림 (점검지 먼저, 그다음 업로드 기록)
       await supa.from("round_targets").delete().eq("batch_id", batch.id);
       await supa.from("upload_batches").delete().eq("id", batch.id);
       await supa.storage.from("uploads").remove([path]);
-      return fail(`대상지 저장 실패: ${error.message}`, 500);
+      return fail(`점검지 저장 실패: ${error.message}`, 500);
     }
   }
 
-  // 5) 덮어쓰기: 새 파일 등록이 끝난 뒤 이 회차의 이전 업로드분(대상지·결과·사진·원본 파일)을 지움.
+  // 5) 덮어쓰기: 새 파일 등록이 끝난 뒤 이 회차의 이전 업로드분(점검지·결과·사진·원본 파일)을 지움.
   //    새 등록이 실패하면 여기까지 오지 않으므로 이전 데이터는 그대로 남습니다.
   const replaced = await removeOldUploads(meta.roundId, batch.id);
 
   return NextResponse.json({ batchId: batch.id, inserted: targets.length, replaced, emptyAddress: targets.filter((t) => t.geocode_status === "failed").length });
 }
 
-// 이 회차에서 keepBatchId 가 아닌 대상지·업로드 기록과 그 사진·원본 파일을 지움
+// 이 회차에서 keepBatchId 가 아닌 점검지·업로드 기록과 그 사진·원본 파일을 지움
 async function removeOldUploads(roundId: string, keepBatchId: string) {
   const supa = db();
   const { data: old } = await supa.from("round_targets").select("id").eq("round_id", roundId).or(`batch_id.is.null,batch_id.neq.${keepBatchId}`).limit(20000);
@@ -134,7 +134,7 @@ async function removeOldUploads(roundId: string, keepBatchId: string) {
     const { data } = await supa.from("inspection_results").select("result_photos(storage_path)").in("round_target_id", ids.slice(i, i + 200));
     for (const r of data ?? []) for (const p of (r.result_photos ?? []) as { storage_path: string }[]) photoPaths.push(p.storage_path);
   }
-  // 대상지를 지우면 결과·사진 기록도 함께 지워짐 (on delete cascade)
+  // 점검지를 지우면 결과·사진 기록도 함께 지워짐 (on delete cascade)
   for (let i = 0; i < ids.length; i += 200) await supa.from("round_targets").delete().in("id", ids.slice(i, i + 200));
   const { data: oldBatches } = await supa.from("upload_batches").select("id, file_path").eq("round_id", roundId).neq("id", keepBatchId);
   if (oldBatches?.length) await supa.from("upload_batches").delete().in("id", oldBatches.map((b) => b.id));

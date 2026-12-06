@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { STATUS_META, STATUS_ORDER, type TargetStatus } from "@/lib/targets/status";
 
-// 현황 카드 5개. 카드를 누르면 대상지 지도가 그 상태로 걸러져 열립니다.
+// 현황 카드 5개. 카드를 누르면 점검지 지도가 그 상태로 걸러져 열립니다.
 export function StatusCards({ counts, percent }: { counts: Record<TargetStatus, number>; percent: number }) {
   const total = counts.done + counts.incomplete + counts.on_hold;
   const card = "block rounded-2xl border border-gray-200/70 bg-white p-5 shadow-card transition hover:-translate-y-0.5 hover:border-blue-300 focus-visible:outline-2 focus-visible:outline-blue-600";
   return (
     <section aria-label="점검 현황" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-      <Link href="/map" className={card} aria-label={`전체 대상지 ${total}곳, 지도에서 보기`}>
-        <div className="text-sm font-medium text-gray-500">전체 대상지</div>
+      <Link href="/map" className={card} aria-label={`전체 점검지 ${total}곳, 지도에서 보기`}>
+        <div className="text-sm font-medium text-gray-500">전체 점검지</div>
         <div className="mt-3 text-3xl font-extrabold tracking-tight text-ink">{total.toLocaleString()}<span className="ml-0.5 text-sm font-normal text-gray-500">곳</span></div>
       </Link>
       {STATUS_ORDER.map((s) => (

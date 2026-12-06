@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getCurrentRound } from "@/lib/rounds/current";
 import { db } from "@/lib/supabase/server";
 import { publicEnv } from "@/lib/env";
@@ -7,7 +8,7 @@ import { MapInspectionLayout } from "@/components/map/map-inspection-layout";
 
 export const dynamic = "force-dynamic";
 
-// 대상지 지도: 현재 선택한 회차의 대상지만 불러옵니다 (회차 분리).
+// 점검지 지도: 현재 선택한 회차의 점검지만 불러옵니다 (회차 분리).
 export default async function MapPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const { status } = await searchParams;
   // 대시보드 카드에서 오면 그 상태만 걸러 보여 줌
@@ -16,8 +17,8 @@ export default async function MapPage({ searchParams }: { searchParams: Promise<
   if (!round) {
     return (
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink md:text-3xl">대상지 지도</h1>
-        <p className="mt-2 text-sm text-gray-500">아직 점검 회차가 없습니다. 상단 회차 목록을 펼쳐 맨 아래 + 를 눌러 회차를 만드세요.</p>
+        <h1 className="text-2xl font-extrabold tracking-tight text-ink md:text-3xl">점검지 지도</h1>
+        <p className="mt-2 text-sm text-gray-500">아직 점검 회차가 없습니다. <Link href="/" className="font-semibold text-blue-700 underline">점검 준비</Link>에서 회차를 만들어 주세요.</p>
       </div>
     );
   }
@@ -31,7 +32,7 @@ export default async function MapPage({ searchParams }: { searchParams: Promise<
       .limit(5000),
     supa.from("upload_batches").select("id, headers").eq("round_id", round.id),
   ]);
-  if (error) return <p role="alert" className="text-sm text-red-700">대상지를 불러오지 못했습니다. ({error.message})</p>;
+  if (error) return <p role="alert" className="text-sm text-red-700">점검지를 불러오지 못했습니다. ({error.message})</p>;
 
   // 정보창에 원본 엑셀 열을 원래 순서대로 보여 주기 위해 업로드별 열 순서를 붙여 보냄
   const order = new Map((batches ?? []).map((b) => [b.id as string, (b.headers ?? []) as string[]]));

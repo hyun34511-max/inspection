@@ -40,7 +40,7 @@ export function ExportCard({ counts }: { counts: Record<TargetStatus, number> })
       const res = await fetch("/api/export", { cache: "no-store" }) // 항상 전체 (범위 선택은 사용자 요청으로 뺌);
       const data = (await res.json().catch(() => ({}))) as ExportData & { error?: string };
       if (!res.ok) throw new Error(data.error ?? "결과를 불러오지 못했습니다.");
-      if (!data.rows.length) throw new Error("이 범위에 해당하는 대상지가 없습니다.");
+      if (!data.rows.length) throw new Error("이 범위에 해당하는 점검지가 없습니다.");
 
       const names = photoNames(data.rows);
       setStep("엑셀을 만드는 중…");
@@ -101,7 +101,7 @@ export function ExportCard({ counts }: { counts: Record<TargetStatus, number> })
       const zip = zipSync(files);
       const fileName = `${base}_${today()}.zip`;
       await saveFile(fileName, zip);
-      setDone(`${fileName} · 대상지 ${data.rows.length}곳${withPhotos ? ` · 사진 ${photoCount}장` : ""}${data.template ? ` · 점검표 ${data.rows.length}개` : ""}`);
+      setDone(`${fileName} · 점검지 ${data.rows.length}곳${withPhotos ? ` · 사진 ${photoCount}장` : ""}${data.template ? ` · 점검표 ${data.rows.length}개` : ""}`);
       if (failed.length) setErr(`사진 ${failed.length}장은 받지 못해 빠졌습니다: ${failed.slice(0, 5).join(", ")}${failed.length > 5 ? " …" : ""}`);
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
@@ -115,7 +115,7 @@ export function ExportCard({ counts }: { counts: Record<TargetStatus, number> })
     <section id="download" aria-label="결과 다운로드" className="scroll-mt-20 space-y-4 rounded-2xl border border-gray-200/70 bg-white p-5 shadow-card md:p-6">
       <div>
         <h2 className="text-lg font-extrabold tracking-tight text-ink">결과 다운로드</h2>
-        <p className="mt-0.5 text-sm text-gray-500">전체 대상지 {total.toLocaleString()}곳의 결과 엑셀과 사진을 zip 파일 하나로 받습니다.</p>
+        <p className="mt-0.5 text-sm text-gray-500">전체 점검지 {total.toLocaleString()}곳의 결과 엑셀과 사진을 zip 파일 하나로 받습니다.</p>
       </div>
       {/* 다운로드 버튼 오른쪽에 '사진 포함' (모바일은 줄 오른쪽 끝, PC는 버튼 옆 적당한 간격) */}
       <div className="flex items-center justify-between gap-3 sm:justify-start sm:gap-6">
@@ -129,7 +129,7 @@ export function ExportCard({ counts }: { counts: Record<TargetStatus, number> })
           사진 포함
         </label>
       </div>
-      {total === 0 && !busy && <p className="text-sm text-gray-500">이 회차에 등록된 대상지가 없습니다.</p>}
+      {total === 0 && !busy && <p className="text-sm text-gray-500">이 회차에 등록된 점검지가 없습니다.</p>}
       {step && <p role="status" className="text-sm text-gray-600">{step}</p>}
       {done && <p role="status" className="rounded-xl bg-green-50 px-3 py-2 text-sm text-green-800">받았습니다: {done}</p>}
       {err && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{err}</p>}

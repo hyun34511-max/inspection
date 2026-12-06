@@ -20,7 +20,7 @@ describe("제목줄 찾기", () => {
 });
 
 describe("열 자동 인식", () => {
-  it("배포 양식의 열을 주소·대상지명·관리번호로 고른다", () => {
+  it("배포 양식의 열을 주소·점검지명·관리번호로 고른다", () => {
     const book = XLSX.read(readFileSync("public/upload-template.xlsx"));
     const rows = XLSX.utils.sheet_to_json<string[]>(book.Sheets["업로드용"], { header: 1, raw: false, defval: "" });
     const { headers, records } = toRecords(rows, 0);

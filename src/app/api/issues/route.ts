@@ -16,7 +16,7 @@ export async function GET(req: Request) {
     .order("row_no")
     .limit(1000);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  // 지도에서 위치를 찍을 때 처음 보여 줄 곳: 이 회차에서 위치를 아는 대상지들의 가운데
+  // 지도에서 위치를 찍을 때 처음 보여 줄 곳: 이 회차에서 위치를 아는 점검지들의 가운데
   const { data: pts } = await db().from("round_targets").select("lat, lng").eq("round_id", roundId).not("lat", "is", null).limit(2000);
   const center = pts && pts.length
     ? { lat: pts.reduce((a, p) => a + p.lat, 0) / pts.length, lng: pts.reduce((a, p) => a + p.lng, 0) / pts.length }

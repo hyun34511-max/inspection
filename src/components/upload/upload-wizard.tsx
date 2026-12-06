@@ -9,7 +9,7 @@ type Counts = { pending: number; success: number; multiple: number; failed: numb
 type Phase = "reading" | "map" | "saving" | "geocoding" | "done";
 export type WizardStart = { kind: "file"; file: File } | { kind: "resume"; pending: number } | { kind: "issues" };
 
-const ROLE_LABEL: Record<keyof ColumnMap, string> = { address: "주소", addressAlt: "보조 주소", name: "대상지명", key: "관리번호" };
+const ROLE_LABEL: Record<keyof ColumnMap, string> = { address: "주소", addressAlt: "보조 주소", name: "점검지명", key: "관리번호" };
 
 export function UploadWizard({ roundId, start, onClose }: { roundId: string; start: WizardStart; onClose: () => void }) {
   const initialPending = start.kind === "resume" ? start.pending : 0;
@@ -172,14 +172,14 @@ export function UploadWizard({ roundId, start, onClose }: { roundId: string; sta
             <Field label="제목줄 위치 (행 번호)">
               <input type="number" min={1} value={headerRow + 1} onChange={(e) => changeHeaderRow(Number(e.target.value))} className={inputCls} />
             </Field>
-            {/* 화면에서는 주소 열과 대상지명 열을 고릅니다 (사용자 요청). 관리번호 열은 제목을 보고 자동으로 잡아 저장합니다. */}
+            {/* 화면에서는 주소 열과 점검지명 열을 고릅니다 (사용자 요청). 관리번호 열은 제목을 보고 자동으로 잡아 저장합니다. */}
             <Field label="주소 열 (없으면 비워 두세요)">
               <select value={map.address ?? ""} onChange={(e) => setMap({ ...map, address: e.target.value || null, name: map.name === e.target.value ? null : map.name })} className={inputCls}>
                 <option value="">주소 없음 (목록으로만 점검)</option>
                 {parsed.headers.map((h) => <option key={h} value={h}>{h}</option>)}
               </select>
             </Field>
-            <Field label="대상지명 열 (목록에 보일 이름)">
+            <Field label="점검지명 열 (목록에 보일 이름)">
               <select value={map.name ?? ""} onChange={(e) => setMap({ ...map, name: e.target.value || null })} className={inputCls}>
                 <option value="">선택 안 함 (행의 앞쪽 값 3개로 표시)</option>
                 {parsed.headers.filter((h) => h !== map.address).map((h) => <option key={h} value={h}>{h}</option>)}
@@ -224,7 +224,7 @@ export function UploadWizard({ roundId, start, onClose }: { roundId: string; sta
 
           {existing && existing.targets > 0 && (
             <p role="alert" className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
-              이 회차에 이미 대상지 <b>{existing.targets.toLocaleString()}곳</b>
+              이 회차에 이미 점검지 <b>{existing.targets.toLocaleString()}곳</b>
               {existing.results > 0 && <>과 입력한 결과 <b>{existing.results.toLocaleString()}건</b></>}
               {existing.photos > 0 && <>, 사진 <b>{existing.photos.toLocaleString()}장</b></>}이 있습니다.
               등록하면 모두 지워지고 이 파일 내용으로 새로 바뀝니다.
@@ -238,7 +238,7 @@ export function UploadWizard({ roundId, start, onClose }: { roundId: string; sta
         </section>
       )}
 
-      {phase === "saving" && <Progress title="원본 파일과 대상지를 저장하는 중…" pct={null} />}
+      {phase === "saving" && <Progress title="원본 파일과 점검지를 저장하는 중…" pct={null} />}
 
       {(phase === "geocoding" || (phase === "done" && start.kind !== "issues" && !noAddress)) && (
         <section className="space-y-3 rounded-2xl border border-gray-200/70 bg-white p-5 shadow-card">
@@ -268,7 +268,7 @@ export function UploadWizard({ roundId, start, onClose }: { roundId: string; sta
       {phase === "done" && noAddress && (
         <section className="space-y-1 rounded-2xl border border-gray-200/70 bg-white p-5 shadow-card">
           <h2 className="font-semibold text-green-800">등록을 마쳤습니다.</h2>
-          <p className="text-sm text-gray-600">주소 열 없이 등록해서 지도·경로 기능은 쓸 수 없습니다. ‘대상지 지도’의 목록이나 ‘점검 결과 입력’에서 대상지를 골라 점검하세요.</p>
+          <p className="text-sm text-gray-600">주소 열 없이 등록해서 지도·경로 기능은 쓸 수 없습니다. ‘점검지 지도’의 목록이나 ‘점검 결과 입력’에서 점검지를 골라 점검하세요.</p>
         </section>
       )}
 

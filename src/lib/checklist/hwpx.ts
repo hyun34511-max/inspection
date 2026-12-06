@@ -13,7 +13,7 @@ export type ChecklistSpec = {
   items: ChecklistItem[];
   taggedAnswers?: true; // 기존 참조 구현의 미표시 답은 기존 양식에서만 읽음
 };
-// 대상지 하나의 답: 항목 id → 고른 칸 이름(o) + 글 칸(t)
+// 점검지 하나의 답: 항목 id → 고른 칸 이름(o) + 글 칸(t)
 export type ChecklistAnswer = { o?: string; t?: Record<string, string> };
 export type ChecklistAnswers = Record<string, ChecklistAnswer>;
 export type ChecklistTemplate = { fileName: string; version: string; spec: ChecklistSpec };
@@ -249,7 +249,7 @@ export type FillInfo = { name: string; date: Date | null; values: Record<string,
 
 const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const koreanDate = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", year: "numeric", month: "numeric", day: "numeric" });
-const NAME_LABELS = /^(단체명|대상지명|대상지|업소명|시설명|기관명|사업장명|업체명|상호|상호명)$/;
+const NAME_LABELS = /^(단체명|점검지명|대상지명|점검지|대상지|업소명|시설명|기관명|사업장명|업체명|상호|상호명)$/;
 const DATE_LABELS = /^(점검일|점검일자|점검일시|점검날짜)$/;
 const stripLineSegments = (xml: string) => xml.replace(/<hp:linesegarray\b[^>]*\/>|<hp:linesegarray\b[^>]*>[\s\S]*?<\/hp:linesegarray>/g, "");
 
@@ -306,7 +306,7 @@ function fillLine(line: string, info: FillInfo, values: Map<string, string>): st
   return changed ? text : null;
 }
 
-// 양식 파일 한 부를 대상지 하나의 답으로 채운 새 hwpx
+// 양식 파일 한 부를 점검지 하나의 답으로 채운 새 hwpx
 export function fillChecklist(template: Uint8Array, spec: ChecklistSpec, info: FillInfo): Uint8Array {
   return prepareChecklist(template, spec)(info);
 }

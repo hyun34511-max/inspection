@@ -50,7 +50,7 @@ function storeRoute(roundId: string, v: SavedRoute) {
   }
 }
 
-// 대상지 지도: 왼쪽 목록(검색·상태 필터·체크박스) + 오른쪽 카카오맵. 마커를 누르면 주소와 기본정보를 보여 줍니다.
+// 점검지 지도: 왼쪽 목록(검색·상태 필터·체크박스) + 오른쪽 카카오맵. 마커를 누르면 주소와 기본정보를 보여 줍니다.
 // 필터와 '선택한 곳만 보기'는 브라우저 안에서만 걸러 그리므로 서버를 다시 부르지 않습니다.
 export function TargetMap({ roundId, roundName, targets, jsKey, initialStatus = null }: { roundId: string; roundName: string; targets: MapTarget[]; jsKey: string; initialStatus?: TargetStatus | null }) {
   // 결과 입력을 열어도 현재 지도와 필터를 마운트한 채로 유지합니다.
@@ -78,7 +78,7 @@ export function TargetMap({ roundId, roundName, targets, jsKey, initialStatus = 
   const [openId, setOpenId] = useState<string | null>(null);
   const [mapErr, setMapErr] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
-  // 지도에 찍을 수 있는 대상지(좌표 있음)가 하나도 없으면 모바일은 목록 탭으로 바로 엶
+  // 지도에 찍을 수 있는 점검지(좌표 있음)가 하나도 없으면 모바일은 목록 탭으로 바로 엶
   const [mobileView, setMobileView] = useState<"map" | "list">(() => (targets.some(hasLoc) ? "map" : "list"));
   const mapEl = useRef<HTMLDivElement>(null);
   const k = useRef<{ kakao: Kakao; map: Kakao; clusterer: Kakao | null; pins: Map<string, Pin>; info: Kakao } | null>(null);
@@ -91,8 +91,8 @@ export function TargetMap({ roundId, roundName, targets, jsKey, initialStatus = 
     for (const t of targets) c[t.status]++;
     return c;
   }, [targets]);
-  // 주소 열 없이 올린 대상지(geocode "none")는 주소 오류로 세지 않음
-  // 주소 열 없이 올린 회차(모든 대상지가 geocode "none")는 경로 안내 대신 주소가 필요하다는 문구
+  // 주소 열 없이 올린 점검지(geocode "none")는 주소 오류로 세지 않음
+  // 주소 열 없이 올린 회차(모든 점검지가 geocode "none")는 경로 안내 대신 주소가 필요하다는 문구
   const noAddressData = useMemo(() => targets.length > 0 && targets.every((t) => t.geocode === "none"), [targets]);
   const noLoc = useMemo(() => targets.filter((t) => !hasLoc(t) && t.geocode !== "none").length, [targets]);
 
@@ -139,7 +139,7 @@ export function TargetMap({ roundId, roundName, targets, jsKey, initialStatus = 
     };
   }, [hasTargets, jsKey]);
 
-  // 마커 만들기. 주소 오류를 고치는 등 대상지 목록이 새로 오면 마커를 다시 만듦
+  // 마커 만들기. 주소 오류를 고치는 등 점검지 목록이 새로 오면 마커를 다시 만듦
   const [pinsVer, setPinsVer] = useState(0);
   useEffect(() => {
     const c = k.current;
@@ -147,7 +147,7 @@ export function TargetMap({ roundId, roundName, targets, jsKey, initialStatus = 
     c.clusterer?.clear();
     for (const p of c.pins.values()) p.overlay.setMap(null);
     visiblePins.current = new Set();
-    // 대상지가 많으면 가까운 마커를 묶어 표시
+    // 점검지가 많으면 가까운 마커를 묶어 표시
     if (!c.clusterer && targets.length >= 100) c.clusterer = new c.kakao.maps.MarkerClusterer({ map: c.map, averageCenter: true, minLevel: 7 });
     const pins = new Map<string, Pin>();
     for (const t of targets) {
@@ -189,7 +189,7 @@ export function TargetMap({ roundId, roundName, targets, jsKey, initialStatus = 
     if (openId && !onMapIds.has(openId)) setOpenId(null);
   }, [onMapIds, openId]);
 
-  // 처음 열 때, '선택한 곳만 보기'를 켤 때 보이는 대상지에 맞춰 지도 범위 조정
+  // 처음 열 때, '선택한 곳만 보기'를 켤 때 보이는 점검지에 맞춰 지도 범위 조정
   const fitted = useRef(false);
   useEffect(() => {
     if (!ready || pinsVer === 0) return;
@@ -247,13 +247,13 @@ export function TargetMap({ roundId, roundName, targets, jsKey, initialStatus = 
     }
   }, [ready, pinsVer, startId, route, byId]);
 
-  // 경로 계산 대상: 지금 지도에 표시된 대상지 (+ 출발지)
+  // 경로 계산 대상: 지금 지도에 표시된 점검지 (+ 출발지)
   const routeIds = useMemo(() => {
     const ids = onMap.map((t) => t.id).filter((id) => id !== startId);
     return startId ? [startId, ...ids] : ids;
   }, [onMap, startId]);
 
-  // 경로가 있으면 목록을 방문 순서대로 (출발지 → 1 → 2 …, 경로에 없는 대상지는 뒤에)
+  // 경로가 있으면 목록을 방문 순서대로 (출발지 → 1 → 2 …, 경로에 없는 점검지는 뒤에)
   const seqOf = useMemo(() => {
     const m = new Map<string, { n: number; distance: number | null }>();
     if (!route) return m;
@@ -296,11 +296,11 @@ export function TargetMap({ roundId, roundName, targets, jsKey, initialStatus = 
     const pts = routeIds.map((id) => byId.get(id)).filter((t): t is MapTarget & { lat: number; lng: number } => !!t && hasLoc(t));
     if (pts.length < 2) {
       setRoute(null);
-      setRouteErr("출발지 말고 지도에 표시된 대상지가 1곳 이상 있어야 합니다.");
+      setRouteErr("출발지 말고 지도에 표시된 점검지가 1곳 이상 있어야 합니다.");
       return;
     }
     setRouteErr(null);
-    // 직접 바꾼 순서가 있고 대상지 구성이 그대로면 그 순서를 유지
+    // 직접 바꾼 순서가 있고 점검지 구성이 그대로면 그 순서를 유지
     const mo = manualOrder.current;
     const rest = pts.slice(1).map((p) => p.id);
     if (mo && mo.length === rest.length && rest.every((id) => mo.includes(id))) {
@@ -344,7 +344,7 @@ export function TargetMap({ roundId, roundName, targets, jsKey, initialStatus = 
     setChecked(next);
   }
   function openFromList(t: MapTarget) {
-    // 지도 위치가 없는 대상지는 바로 결과 입력 화면으로
+    // 지도 위치가 없는 점검지는 바로 결과 입력 화면으로
     if (!hasLoc(t)) return openInspection(inspectHref(t.id));
     if (openId === t.id) {
       setOpenId(null);
@@ -357,9 +357,9 @@ export function TargetMap({ roundId, roundName, targets, jsKey, initialStatus = 
   if (targets.length === 0) {
     return (
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink md:text-3xl">대상지 지도</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight text-ink md:text-3xl">점검지 지도</h1>
         <p className="mt-2 text-sm text-gray-500">
-          <b className="text-blue-600">{roundName}</b> 회차에 등록된 대상지가 없습니다. 상단 ‘엑셀 업로드’로 대상지를 올려 주세요.
+          <b className="text-blue-600">{roundName}</b> 회차에 등록된 점검지가 없습니다. <Link href="/" className="font-semibold text-blue-700 underline">점검 준비</Link>에서 엑셀을 올려 주세요.
         </p>
       </div>
     );
@@ -369,14 +369,14 @@ export function TargetMap({ roundId, roundName, targets, jsKey, initialStatus = 
     <div className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-ink md:text-3xl">대상지 지도</h1>
+          <h1 className="text-2xl font-extrabold tracking-tight text-ink md:text-3xl">점검지 지도</h1>
           <p className="mt-1 text-sm text-gray-500">
             <b className="text-blue-600">{roundName}</b> · 전체 {targets.length.toLocaleString()}곳 중 지도에 <b className="text-gray-800">{onMap.length.toLocaleString()}곳</b> 표시
           </p>
         </div>
         {noLoc > 0 && (
           <Link href="/map?upload=issues" className="rounded-full bg-amber-50 px-4 py-2 text-sm font-medium text-amber-900 hover:bg-amber-100">
-            위치를 모르는 대상지 {noLoc.toLocaleString()}곳 · 주소 오류 확인
+            위치를 모르는 점검지 {noLoc.toLocaleString()}곳 · 주소 오류 확인
           </Link>
         )}
       </div>
@@ -391,7 +391,7 @@ export function TargetMap({ roundId, roundName, targets, jsKey, initialStatus = 
       </div>
 
       <div className="grid gap-3 md:h-[calc(100vh-13.5rem)] md:min-h-[28rem] md:grid-cols-[20rem_1fr]">
-        <aside aria-label="대상지 목록" className={`${mobileView === "list" ? "flex" : "hidden"} min-h-0 flex-col rounded-2xl border border-gray-200/70 bg-white shadow-card md:flex`}>
+        <aside aria-label="점검지 목록" className={`${mobileView === "list" ? "flex" : "hidden"} min-h-0 flex-col rounded-2xl border border-gray-200/70 bg-white shadow-card md:flex`}>
           <section aria-label="방문 경로" className="max-h-[45%] shrink-0 space-y-2 overflow-y-auto border-b border-gray-100 bg-blue-50/40 p-3 text-sm">
             <div className="flex items-center justify-between">
               <h2 className="font-extrabold tracking-tight text-ink">방문 경로</h2>
@@ -400,13 +400,13 @@ export function TargetMap({ roundId, roundName, targets, jsKey, initialStatus = 
               )}
             </div>
             {noAddressData ? (
-              <p className="text-xs text-amber-800">방문 경로를 쓰려면 주소 데이터가 필요합니다. 엑셀 업로드 때 ‘주소 열’을 골라 다시 올려 주세요.</p>
+              <p className="text-xs text-amber-800">방문 경로를 쓰려면 주소 데이터가 필요합니다. 엑셀을 다시 올릴 때 ‘주소 열’을 골라 주세요.</p>
             ) : (<>
             <p className="text-xs text-gray-700">
               출발지:{" "}
               {startId ? <b className="text-blue-800">{byId.get(startId)?.name || "(이름 없음)"}</b> : <span className="text-gray-500">지도에서 마커를 누르고 ‘출발지로 지정’을 고르세요.</span>}
             </p>
-            {!startId && <p className="text-[11px] text-gray-500">출발지를 정하면 지금 지도에 표시된 대상지를 직선거리 합이 가장 짧은 순서로 바로 추천합니다. 필터나 선택을 바꾸면 다시 계산합니다.</p>}
+            {!startId && <p className="text-[11px] text-gray-500">출발지를 정하면 지금 지도에 표시된 점검지를 직선거리 합이 가장 짧은 순서로 바로 추천합니다. 필터나 선택을 바꾸면 다시 계산합니다.</p>}
             </>)}
             {routeErr && <p role="alert" className="text-xs text-red-700">{routeErr}</p>}
             {route && (
@@ -423,7 +423,7 @@ export function TargetMap({ roundId, roundName, targets, jsKey, initialStatus = 
             )}
           </section>
           <div className="space-y-2 border-b border-gray-100 p-3">
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="대상지명·주소 검색" aria-label="대상지 검색"
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="점검지명·주소 검색" aria-label="점검지 검색"
               className="w-full rounded-full border border-transparent bg-gray-100 px-4 py-2 text-base outline-none focus:border-blue-400 focus:bg-white md:text-sm" />
             <div className="flex flex-wrap gap-1.5" aria-label="상태 필터">
               {STATUS_ORDER.map((s) => {
@@ -450,7 +450,7 @@ export function TargetMap({ roundId, roundName, targets, jsKey, initialStatus = 
             </div>
           </div>
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-            <ul aria-label={route ? "방문 순서대로 정렬된 대상지" : undefined} className="min-h-0 flex-1 divide-y divide-gray-100 overflow-y-auto max-md:max-h-[60vh]">
+            <ul aria-label={route ? "방문 순서대로 정렬된 점검지" : undefined} className="min-h-0 flex-1 divide-y divide-gray-100 overflow-y-auto max-md:max-h-[60vh]">
               <SortableContext items={route ? route.legs.map((l) => l.id) : []} strategy={verticalListSortingStrategy}>
                 {shown.map((t) => {
                   const sq = seqOf.get(t.id);
@@ -463,13 +463,13 @@ export function TargetMap({ roundId, roundName, targets, jsKey, initialStatus = 
                   );
                 })}
               </SortableContext>
-              {listed.length === 0 && <li className="px-3 py-6 text-center text-sm text-gray-500">조건에 맞는 대상지가 없습니다.</li>}
+              {listed.length === 0 && <li className="px-3 py-6 text-center text-sm text-gray-500">조건에 맞는 점검지가 없습니다.</li>}
             </ul>
           </DndContext>
         </aside>
 
         <div className={`${mobileView === "map" ? "block" : "hidden"} relative h-[65vh] min-h-0 overflow-hidden rounded-2xl border border-gray-200/70 bg-gray-100 shadow-card md:block md:h-full`}>
-          <div ref={mapEl} className="h-full w-full" aria-label="대상지 지도" />
+          <div ref={mapEl} className="h-full w-full" aria-label="점검지 지도" />
           {mapErr && (
             <div role="alert" className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-gray-700">
               <p className="max-w-md rounded-2xl bg-white p-4 shadow">{mapErr}</p>
@@ -490,7 +490,7 @@ export function TargetMap({ roundId, roundName, targets, jsKey, initialStatus = 
                 ))}
               </ul>
               {onlyChecked && checked.size === 0 && (
-                <p className="absolute inset-x-0 top-12 z-10 mx-auto w-fit rounded-xl bg-white px-3 py-1.5 text-xs text-gray-700 shadow">목록에서 체크한 대상지가 없습니다.</p>
+                <p className="absolute inset-x-0 top-12 z-10 mx-auto w-fit rounded-xl bg-white px-3 py-1.5 text-xs text-gray-700 shadow">목록에서 체크한 점검지가 없습니다.</p>
               )}
             </>
           )}
@@ -506,7 +506,7 @@ function infoBox(t: MapTarget, onClose: () => void, isStart: boolean, onStart: (
   const box = document.createElement("div");
   box.className = "mb-5 w-72 max-w-[80vw] rounded-2xl border border-gray-200/70 bg-white shadow-card text-left text-sm shadow-lg";
   box.setAttribute("role", "dialog");
-  box.setAttribute("aria-label", `${t.name ?? "대상지"} 정보`);
+  box.setAttribute("aria-label", `${t.name ?? "점검지"} 정보`);
   const head = document.createElement("div");
   head.className = "flex items-start justify-between gap-2 border-b border-gray-100 px-3 py-2";
   const title = document.createElement("div");
@@ -606,7 +606,7 @@ function TargetRow({ t, sq, showSeq, open, checked, onCheck, onOpen }: { t: MapT
   );
 }
 
-// 길게 눌러 끌 수 있는 목록 항목 (방문 순서가 있는 대상지만)
+// 길게 눌러 끌 수 있는 목록 항목 (방문 순서가 있는 점검지만)
 function SortableItem({ id, open, children }: { id: string; open: boolean; children: React.ReactNode }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
   return (
