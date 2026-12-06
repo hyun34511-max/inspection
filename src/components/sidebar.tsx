@@ -39,7 +39,6 @@ export function Sidebar({ mapKey, prepared }: { mapKey: string; prepared: boolea
           </li>
         ))}
       </ul>
-      <p className="px-5 pb-5 text-xs leading-snug text-gray-500">데이터는 외부 서버에 저장됩니다.</p>
     </nav>
   );
 }
@@ -52,27 +51,25 @@ export function MobileTabs({ mapKey, prepared }: { mapKey: string; prepared: boo
   // 누른 즉시 움직이도록, 화면이 바뀌기 전까지는 누른 탭을 기억
   const [tapped, setTapped] = useState<{ idx: number; from: string } | null>(null);
   const idx = tapped && tapped.from === path ? tapped.idx : routeIdx;
+  if (!prepared) return null;
   return (
     <div className="fixed inset-x-0 bottom-0 z-10 border-t border-gray-200/70 bg-white/95 backdrop-blur md:hidden">
-      <p className="px-3 pt-1.5 text-center text-[11px] leading-snug text-gray-500">데이터는 외부 서버에 저장됩니다.</p>
-      {prepared && (
-        <nav aria-label="하단 메뉴" className="px-3 py-2">
-          <div className="relative flex">
-            <span aria-hidden="true" data-tab-indicator=""
-              className={`absolute inset-y-0 left-0 rounded-full bg-ink transition-[transform,opacity] duration-300 ease-out motion-reduce:transition-none ${idx < 0 ? "opacity-0" : ""}`}
-              style={{ width: `${100 / NAV_ITEMS.length}%`, transform: `translateX(${Math.max(idx, 0) * 100}%)` }} />
-            {NAV_ITEMS.map((item, i) => (
-              <Link key={item.href} href={item.href} aria-current={i === routeIdx ? "page" : undefined}
-                onPointerDown={item.href === "/map" && path !== "/map" ? () => warmMap(mapKey) : undefined}
-                onClick={() => setTapped({ idx: i, from: path })}
-                className={`relative z-[1] flex-1 rounded-full py-2.5 text-center text-sm font-semibold transition-colors duration-300 ${i === idx ? "text-white" : "text-gray-600"}`}>
-                {item.label}
-                <NavigationProgress />
-              </Link>
-            ))}
-          </div>
-        </nav>
-      )}
+      <nav aria-label="하단 메뉴" className="px-3 py-2">
+        <div className="relative flex">
+          <span aria-hidden="true" data-tab-indicator=""
+            className={`absolute inset-y-0 left-0 rounded-full bg-ink transition-[transform,opacity] duration-300 ease-out motion-reduce:transition-none ${idx < 0 ? "opacity-0" : ""}`}
+            style={{ width: `${100 / NAV_ITEMS.length}%`, transform: `translateX(${Math.max(idx, 0) * 100}%)` }} />
+          {NAV_ITEMS.map((item, i) => (
+            <Link key={item.href} href={item.href} aria-current={i === routeIdx ? "page" : undefined}
+              onPointerDown={item.href === "/map" && path !== "/map" ? () => warmMap(mapKey) : undefined}
+              onClick={() => setTapped({ idx: i, from: path })}
+              className={`relative z-[1] flex-1 rounded-full py-2.5 text-center text-sm font-semibold transition-colors duration-300 ${i === idx ? "text-white" : "text-gray-600"}`}>
+              {item.label}
+              <NavigationProgress />
+            </Link>
+          ))}
+        </div>
+      </nav>
     </div>
   );
 }

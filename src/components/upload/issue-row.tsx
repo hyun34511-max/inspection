@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import { LocationPicker } from "@/components/map/location-picker";
+import { fixAddress } from "@/lib/local/geocode";
+import { pickCandidate } from "@/lib/local/store";
 
 type Cand = { label: string; lat: number; lng: number };
 export type Issue = {
@@ -20,13 +22,12 @@ export function IssueRow({ issue, center, onChanged }: { issue: Issue; center: {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
-  async function post(url: string, body: object) {
+  async function run(work: () => Promise<{ error?: string; status?: string; target?: { geocode_message: string | null } | null }>) {
     setBusy(true);
     setMsg(null);
-    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const json = await res.json().catch(() => ({}));
+    const json: { error?: string; status?: string; target?: { geocode_message: string | null } | null } = await work().catch(() => ({ error: "저장하지 못했습니다." }));
     setBusy(false);
-    if (!res.ok) return setMsg(json.error ?? `오류 (${res.status})`);
+    if (json.error) return setMsg(json.error);
     if (json.status === "failed") setMsg(json.target?.geocode_message ?? "여전히 찾지 못했습니다.");
     onChanged();
   }
@@ -49,14 +50,14 @@ export function IssueRow({ issue, center, onChanged }: { issue: Issue; center: {
           {issue.geocode_candidates.map((c, i) => (
             <li key={i} className="flex items-center justify-between gap-3 rounded-xl bg-gray-50 px-3 py-2 text-sm">
               <span className="min-w-0 break-words">{c.label}</span>
-              <button type="button" disabled={busy} onClick={() => post(`/api/targets/${issue.id}/candidate`, { index: i })}
+              <button type="button" disabled={busy} onClick={() => run(() => pickCandidate(issue.id, i))}
                 className="shrink-0 rounded-full border border-gray-300 bg-white px-3 py-1 text-xs hover:bg-gray-100 disabled:opacity-50">이 위치로</button>
             </li>
           ))}
         </ul>
       )}
 
-      <form className="mt-3 flex flex-col gap-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); post(`/api/targets/${issue.id}/address`, { address: addr }); }}>
+      <form className="mt-3 flex flex-col gap-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); run(() => fixAddress(issue.id, addr)); }}>
         <label className="sr-only" htmlFor={`addr-${issue.id}`}>주소 고치기</label>
         <input id={`addr-${issue.id}`} value={addr} onChange={(e) => setAddr(e.target.value)} placeholder="올바른 주소 입력"
           className="min-w-0 flex-1 rounded-xl border border-gray-300 px-3 py-2 text-base sm:text-sm" />

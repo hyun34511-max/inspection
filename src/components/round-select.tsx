@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
-import { deleteRound, selectRound } from "@/actions/rounds";
+import { deleteRound, selectRound } from "@/lib/local/store";
 import { CreateRoundForm } from "@/components/rounds/create-round-form";
 import { RouteLoading } from "@/components/route-loading";
 

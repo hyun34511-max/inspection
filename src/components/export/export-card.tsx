@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import type { TargetStatus } from "@/lib/targets/status";
-import { photoNames, checklistNames, sheetRows, safeName, type ExportData } from "@/lib/export/build";
+import { photoNames, checklistNames, sheetRows, safeName } from "@/lib/export/build";
+import { checklistBytes, exportData, photoBlob } from "@/lib/local/store";
 
 const today = () => {
   const d = new Date();
@@ -23,7 +24,7 @@ async function saveFile(name: string, data: Uint8Array) {
 }
 
 // 결과 다운로드 카드(대시보드 진행률 아래): 결과 엑셀 + 사진 폴더를 zip 하나로
-export function ExportCard({ counts }: { counts: Record<TargetStatus, number> }) {
+export function ExportCard({ roundId, counts }: { roundId: string; counts: Record<TargetStatus, number> }) {
   const total = counts.done + counts.incomplete + counts.on_hold;
   const [withPhotos, setWithPhotos] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -37,9 +38,8 @@ export function ExportCard({ counts }: { counts: Record<TargetStatus, number> })
     setDone(null);
     try {
       setStep("점검 결과를 불러오는 중…");
-      const res = await fetch("/api/export", { cache: "no-store" }) // 항상 전체 (범위 선택은 사용자 요청으로 뺌);
-      const data = (await res.json().catch(() => ({}))) as ExportData & { error?: string };
-      if (!res.ok) throw new Error(data.error ?? "결과를 불러오지 못했습니다.");
+      const data = await exportData(roundId); // 항상 전체 (범위 선택은 사용자 요청으로 뺌)
+      if ("error" in data) throw new Error(data.error);
       if (!data.rows.length) throw new Error("이 범위에 해당하는 점검지가 없습니다.");
 
       const names = photoNames(data.rows);
@@ -65,9 +65,9 @@ export function ExportCard({ counts }: { counts: Record<TargetStatus, number> })
           setStep(`사진 ${got} / ${list.length}장 받는 중…`);
           await Promise.all(
             list.slice(k, k + 4).map(async (p) => {
-              const r = await fetch(`/api/photos/${p.id}`).catch(() => null);
-              if (!r || !r.ok) return failed.push(p.name);
-              files[`사진/${p.name}`] = [new Uint8Array(await r.arrayBuffer()), { level: 0 }]; // jpg 는 이미 압축돼 있어 그대로 담음
+              const blob = await photoBlob(p.id).catch(() => null);
+              if (!blob) return failed.push(p.name);
+              files[`사진/${p.name}`] = [new Uint8Array(await blob.arrayBuffer()), { level: 0 }]; // jpg 는 이미 압축돼 있어 그대로 담음
               got++;
             }),
           );
@@ -76,15 +76,12 @@ export function ExportCard({ counts }: { counts: Record<TargetStatus, number> })
       }
       if (data.template) {
         setStep("점검표 양식을 받는 중…");
-        const [source, { prepareChecklist }] = await Promise.all([
-          fetch(`/api/checklist?version=${encodeURIComponent(data.template.version)}`, { cache: "no-store" }),
+        const [bytes, { prepareChecklist }] = await Promise.all([
+          checklistBytes(roundId),
           import("@/lib/checklist/hwpx"),
         ]);
-        if (!source.ok) {
-          const error = await source.json().catch(() => ({}));
-          throw new Error(error.error ?? "점검표 양식을 받지 못했어요. 다시 시도해 주세요.");
-        }
-        const fill = prepareChecklist(new Uint8Array(await source.arrayBuffer()), data.template.spec);
+        if (!bytes) throw new Error("점검표 양식을 받지 못했어요. 다시 시도해 주세요.");
+        const fill = prepareChecklist(bytes, data.template.spec);
         const hwpxNames = checklistNames(data.rows);
         for (const [i, row] of data.rows.entries()) {
           if (i % 8 === 0) {

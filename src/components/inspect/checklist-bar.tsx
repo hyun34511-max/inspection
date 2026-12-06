@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import type { ChecklistTemplate } from "@/lib/checklist/hwpx";
+import { deleteChecklist, saveChecklist } from "@/lib/local/store";
 
 export function ChecklistBar({ roundId, template, locked, onChange }: {
   roundId: string; template: ChecklistTemplate | null; locked: boolean; onChange: (template: ChecklistTemplate | null) => void;
@@ -14,16 +15,11 @@ export function ChecklistBar({ roundId, template, locked, onChange }: {
     if (/\.hwp$/i.test(file.name)) return setError("한글에서 HWPX로 저장해 올려 주세요.");
     if (!/\.hwpx$/i.test(file.name)) return setError("HWPX 파일만 올릴 수 있어요.");
     if (file.size > 10 * 1024 * 1024) return setError("점검표 양식은 10MB까지 올릴 수 있어요.");
-    const body = new FormData();
-    body.set("roundId", roundId);
-    if (template) body.set("version", template.version);
-    body.set("file", file);
     setBusy("upload");
     try {
-      const response = await fetch("/api/checklist", { method: "POST", body });
-      const info = await response.json();
-      if (!response.ok) throw new Error(info.error ?? "양식을 올리지 못했어요.");
-      onChange(info as ChecklistTemplate);
+      const info = await saveChecklist(roundId, file, template?.version ?? null);
+      if ("error" in info) throw new Error(info.error);
+      onChange(info);
     } catch (e) {
       setError(e instanceof Error ? e.message : "양식을 올리지 못했어요. 다시 시도해 주세요.");
     } finally { setBusy(""); }
@@ -35,13 +31,8 @@ export function ChecklistBar({ roundId, template, locked, onChange }: {
     setError("");
     setBusy("delete");
     try {
-      const response = await fetch("/api/checklist", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ roundId, version: template.version }),
-      });
-      const info = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(info.error ?? "양식을 삭제하지 못했어요.");
+      const info = await deleteChecklist(roundId, template.version);
+      if ("error" in info) throw new Error(info.error);
       onChange(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "양식을 삭제하지 못했어요. 다시 시도해 주세요.");

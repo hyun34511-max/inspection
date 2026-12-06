@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { loadKakaoMaps, mapErrorText, type Kakao } from "@/lib/kakao/load-map";
 import { publicEnv } from "@/lib/env";
+import { setLocation } from "@/lib/local/store";
 
 // 주소 오류 건: 지도를 눌러 위치를 찍고 저장합니다.
 export function LocationPicker({ targetId, center, onSaved, onCancel }: {
@@ -42,10 +43,9 @@ export function LocationPicker({ targetId, center, onSaved, onCancel }: {
     if (!pos) return;
     setBusy(true);
     setErr(null);
-    const res = await fetch(`/api/targets/${targetId}/location`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(pos) });
-    const body = await res.json().catch(() => ({}));
+    const body = await setLocation(targetId, pos).catch(() => ({ error: "위치를 저장하지 못했습니다." }));
     setBusy(false);
-    if (!res.ok) return setErr(body.error ?? `오류 (${res.status})`);
+    if ("error" in body && body.error) return setErr(body.error);
     onSaved();
   }
 

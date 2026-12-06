@@ -1,7 +1,7 @@
 import { STATUS_META, type TargetStatus } from "@/lib/targets/status";
 import type { ChecklistAnswers, ChecklistTemplate } from "@/lib/checklist/hwpx";
 
-// 다운로드용 데이터 (서버 /api/export → 브라우저)
+// 다운로드용 데이터. 브라우저가 모아 zip으로 만듭니다.
 export type ExportRow = {
   rowNo: number | null;
   name: string | null;

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { IssueRow, type Issue } from "./issue-row";
+import { listIssues } from "@/lib/local/store";
 
 // 업로드 흐름 마지막 단계: 좌표로 바꾸지 못한 주소를 바로 고치거나 후보를 고름
 export function IssuesList({ roundId }: { roundId: string }) {
@@ -11,11 +12,14 @@ export function IssuesList({ roundId }: { roundId: string }) {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/issues?roundId=${encodeURIComponent(roundId)}`, { cache: "no-store" });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) return setError(body.error ?? "목록을 불러오지 못했습니다.");
-    setIssues(body.issues);
-    setCenter(body.center ?? null);
+    try {
+      const body = await listIssues(roundId);
+      setError(null);
+      setIssues(body.issues);
+      setCenter(body.center);
+    } catch {
+      setError("목록을 불러오지 못했습니다.");
+    }
   }, [roundId]);
 
   useEffect(() => {

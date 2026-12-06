@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { readWorkbook, type Workbook } from "@/lib/excel/read";
 import { detectHeaderRow, suggestColumns, toRecords, type ColumnMap } from "@/lib/excel/parse";
 import { IssuesList } from "./issues-list";
+import { geocodeNext } from "@/lib/local/geocode";
+import { saveUpload, uploadFootprint } from "@/lib/local/store";
 
 type Counts = { pending: number; success: number; multiple: number; failed: number; manual: number };
 type Phase = "reading" | "map" | "saving" | "geocoding" | "done";
@@ -29,10 +31,7 @@ export function UploadWizard({ roundId, start, onClose }: { roundId: string; sta
   const [existing, setExisting] = useState<{ targets: number; results: number; photos: number } | null>(null);
   useEffect(() => {
     if (start.kind !== "file") return;
-    fetch(`/api/upload?roundId=${encodeURIComponent(roundId)}`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => d && setExisting(d))
-      .catch(() => {});
+    uploadFootprint(roundId).then(setExisting).catch(() => {});
   }, [roundId, start.kind]);
 
   const parsed = useMemo(() => (wb && sheet ? toRecords(wb.sheets[sheet] ?? [], headerRow) : null), [wb, sheet, headerRow]);
@@ -100,13 +99,9 @@ export function UploadWizard({ roundId, start, onClose }: { roundId: string; sta
       columnMap: map,
       rows: parsed.records.map((data, i) => ({ rowNo: parsed.rowNos[i], data })),
     };
-    const fd = new FormData();
-    fd.append("file", file);
-    fd.append("meta", JSON.stringify(meta));
-    const res = await fetch("/api/upload", { method: "POST", body: fd });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setError(body.error ?? `등록 실패 (${res.status})`);
+    const body = await saveUpload({ ...meta, file, fileName: file.name }).catch((reason: unknown) => ({ error: reason instanceof Error ? reason.message : "등록 실패" }));
+    if ("error" in body) {
+      setError(body.error);
       setPhase("map");
       return;
     }
@@ -127,15 +122,10 @@ export function UploadWizard({ roundId, start, onClose }: { roundId: string; sta
     setPaused(false);
     setError(null);
     for (;;) {
-      const res = await fetch("/api/geocode", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ roundId }),
-      });
-      const body = await res.json().catch(() => ({}));
+      const body = await geocodeNext(roundId).catch((reason: unknown) => ({ processed: 0, counts: null, error: reason instanceof Error ? reason.message : "좌표 변환 오류" }));
       if (body.counts) setCounts(body.counts);
-      if (!res.ok) {
-        setError(body.error ?? `좌표 변환 오류 (${res.status})`);
+      if (body.error || !body.counts) {
+        setError(body.error ?? "좌표 변환 오류");
         setPaused(true);
         return;
       }

@@ -1,20 +1,33 @@
 "use client";
-import { useActionState, useEffect, useRef } from "react";
-import { createRound, type CreateRoundState } from "@/actions/rounds";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { createRound } from "@/lib/local/store";
 
 // 회차 이름만 입력해서 만듭니다 (시작일·종료일 입력 없음, 사용자 요청)
 export function CreateRoundForm({ onCreated }: { onCreated?: () => void } = {}) {
-  const [state, action, pending] = useActionState<CreateRoundState, FormData>(createRound, {});
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [doneAt, setDoneAt] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
-    if (!state.ok) return;
+    if (!doneAt) return;
     formRef.current?.reset();
-    onCreated?.(); // 만들고 나면 창을 닫아 상단에 새 회차가 바로 보이게 함
+    onCreated?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.ok, state.at]);
+  }, [doneAt]);
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const name = String(new FormData(event.currentTarget).get("name") ?? "");
+    setPending(true);
+    setError(null);
+    const result = await createRound(name);
+    setPending(false);
+    if ("error" in result) return setError(result.error);
+    setDoneAt(result.at);
+  }
 
   return (
-    <form ref={formRef} action={action} className="space-y-2">
+    <form ref={formRef} onSubmit={onSubmit} className="space-y-2">
       <label className="block">
         <span className="text-sm font-medium">새 회차 이름</span>
         <div className="mt-1 flex gap-2">
@@ -26,8 +39,8 @@ export function CreateRoundForm({ onCreated }: { onCreated?: () => void } = {}) 
           </button>
         </div>
       </label>
-      {state.error && <p role="alert" className="text-sm text-red-600">{state.error}</p>}
-      {state.ok && <p role="status" className="text-sm text-green-700">회차를 만들고 선택했습니다.</p>}
+      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      {doneAt > 0 && <p role="status" className="text-sm text-green-700">회차를 만들고 선택했습니다.</p>}
     </form>
   );
 }

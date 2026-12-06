@@ -5,6 +5,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { InspectTarget } from "@/components/inspect/inspect-view";
 import type { ChecklistTemplate } from "@/lib/checklist/hwpx";
+import { inspectionBundle } from "@/lib/local/store";
+import { useApp } from "@/components/app-frame";
 
 type Round = { roundId: string; roundName: string };
 type InspectionData = { roundId: string; locked: boolean; targets: InspectTarget[]; template: ChecklistTemplate | null };
@@ -44,6 +46,7 @@ export function MapInspectionLayout({ children, roundId, roundName }: Round & { 
 
 function MapInspection({ roundId, roundName, onClose }: Round & { onClose: (saved: boolean) => void }) {
   const id = useSearchParams().get("id");
+  const { revision } = useApp();
   const [data, setData] = useState<InspectionData | null | undefined>();
 
   useEffect(() => {
@@ -51,17 +54,17 @@ function MapInspection({ roundId, roundName, onClose }: Round & { onClose: (save
     window.scrollTo(0, 0);
     async function load() {
       try {
-        const res = await fetch("/api/results/targets", { signal: controller.signal });
-        if (!res.ok) throw new Error();
-        const result: InspectionData = await res.json();
-        if (!controller.signal.aborted) setData(result.roundId === roundId ? result : null);
+        const result = await inspectionBundle(roundId);
+        if (controller.signal.aborted) return;
+        if (!result) throw new Error();
+        setData({ roundId, locked: result.locked, targets: result.targets, template: result.template });
       } catch {
         if (!controller.signal.aborted) setData(null);
       }
     }
     void load();
     return () => controller.abort();
-  }, [roundId]);
+  }, [roundId, revision]);
 
   if (data?.targets.some((target) => target.id === id)) return <InspectView roundId={roundId} roundName={roundName} locked={data.locked} targets={data.targets} template={data.template} initialId={id} closeMapInspection={onClose} />;
 

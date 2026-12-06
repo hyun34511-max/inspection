@@ -6,6 +6,7 @@ import type { InspectTarget } from "./inspect-view";
 import { MobileOnlyDialog } from "./mobile-only-dialog";
 import { ChecklistFields } from "./checklist-fields";
 import { compatibleAnswers, stampAnswers, type ChecklistAnswers, type ChecklistTemplate } from "@/lib/checklist/hwpx";
+import { photoBlob, saveResult } from "@/lib/local/store";
 
 type NewPhoto = { file: File; url: string; w: number; h: number };
 const inspectedAtFormat = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -100,21 +101,16 @@ export function ResultForm({ target, locked, template, savedTemplate, backLabel,
   async function save() {
     setErr(null);
     setBusy("save");
-    const fd = new FormData();
-    fd.append("targetId", target.id);
-    fd.append("status", status);
-    fd.append("resultText", resultText);
-    if (template) {
-      fd.append("checklist", JSON.stringify(draft.answers));
-      fd.append("checklistVersion", template.version);
-    }
-    fd.append("keep", JSON.stringify(existing));
-    fd.append("dims", JSON.stringify(added.map((p) => ({ w: p.w, h: p.h }))));
-    for (const p of added) fd.append("photos", p.file);
-    const res = await fetch("/api/results", { method: "POST", body: fd }).catch(() => null);
-    const body = res ? await res.json().catch(() => ({})) : {};
+    const body = await saveResult({
+      targetId: target.id,
+      status,
+      resultText,
+      ...(template ? { checklist: draft.answers, checklistVersion: template.version } : {}),
+      keep: existing,
+      photos: added.map((p) => ({ blob: p.file, type: p.file.type, w: p.w, h: p.h })),
+    }).catch(() => null);
     setBusy("");
-    if (!res || !res.ok) return setErr(body.error ?? "저장하지 못했습니다. 통신 상태를 확인하고 다시 눌러 주세요.");
+    if (!body || "error" in body) return setErr(!body ? "저장하지 못했습니다. 다시 눌러 주세요." : body.error);
     onSaved(fmt(body.inspectedAt));
   }
 
@@ -163,8 +159,7 @@ export function ResultForm({ target, locked, template, savedTemplate, backLabel,
         <ul className="mt-1.5 grid grid-cols-3 gap-2 sm:grid-cols-5" aria-label="첨부한 사진">
           {existing.map((id, i) => (
             <li key={id} className="relative">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/api/photos/${id}`} alt={`저장된 사진 ${i + 1}`} loading="lazy" decoding="async" className="aspect-square w-full rounded-xl border border-gray-200 object-cover" />
+              <StoredPhoto id={id} alt={`저장된 사진 ${i + 1}`} />
               {!ro && <button type="button" onClick={() => setRemoved(new Set([...removed, id]))} aria-label={`저장된 사진 ${i + 1} 빼기`}
                 className="absolute right-1 top-1 rounded-full bg-black/60 px-1.5 text-xs text-white">✕</button>}
             </li>
@@ -219,4 +214,24 @@ export function ResultForm({ target, locked, template, savedTemplate, backLabel,
       )}
     </div>
   );
+}
+
+function StoredPhoto({ id, alt }: { id: string; alt: string }) {
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    let dead = false;
+    let objectUrl = "";
+    photoBlob(id).then((blob) => {
+      if (!blob || dead) return;
+      objectUrl = URL.createObjectURL(blob);
+      setUrl(objectUrl);
+    }).catch(() => {});
+    return () => {
+      dead = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [id]);
+  if (!url) return <div className="aspect-square w-full rounded-xl bg-gray-100" />;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={url} alt={alt} loading="lazy" decoding="async" className="aspect-square w-full rounded-xl border border-gray-200 object-cover" />;
 }
