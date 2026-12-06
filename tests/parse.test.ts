@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import * as XLSX from "@e965/xlsx";
 import { detectHeaderRow, suggestColumns, toRecords } from "../src/lib/excel/parse";
 import { cleanAddress, fallbackForms } from "../src/lib/geocode/clean";
 
@@ -18,6 +20,14 @@ describe("제목줄 찾기", () => {
 });
 
 describe("열 자동 인식", () => {
+  it("배포 양식의 열을 주소·대상지명·관리번호로 고른다", () => {
+    const book = XLSX.read(readFileSync("public/upload-template.xlsx"));
+    const rows = XLSX.utils.sheet_to_json<string[]>(book.Sheets["업로드용"], { header: 1, raw: false, defval: "" });
+    const { headers, records } = toRecords(rows, 0);
+    expect(headers).toEqual(["관리번호", "대상지명", "행정동", "주소"]);
+    expect(suggestColumns(headers, records)).toEqual({ address: "주소", addressAlt: null, name: "대상지명", key: "관리번호" });
+    expect(book.SheetNames).toEqual(["업로드용", "시험 안내"]);
+  });
   it("도로명주소·지번주소·업소명·관리번호를 고른다", () => {
     const { headers, records } = toRecords([["관리번호", "업소명", "도로명주소", "지번주소"], ["A1", "가게", "서울 종로구 세종대로 209", "서울 종로구 세종로 1-68"]], 0);
     expect(suggestColumns(headers, records)).toEqual({ address: "도로명주소", addressAlt: "지번주소", name: "업소명", key: "관리번호" });

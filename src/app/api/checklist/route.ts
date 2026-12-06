@@ -52,6 +52,27 @@ export async function POST(req: Request) {
   return Response.json({ fileName, version, spec }, { headers: { "Cache-Control": "no-store" } });
 }
 
+export async function DELETE(req: Request) {
+  if (!rateLimit(`checklist:${clientIp(req)}`, 20, 60_000)) return fail("요청이 너무 많아요. 잠시 후 다시 시도해 주세요.", 429);
+  const round = await getCurrentRound().catch(() => null);
+  if (!round) return fail("점검 회차가 없어요.", 404);
+  if (round.locked) return fail("잠긴 회차의 양식은 삭제할 수 없어요.", 409);
+  const body = await req.json().catch(() => null) as { roundId?: string; version?: string } | null;
+  if (body?.roundId !== round.id) return fail("선택한 회차가 바뀌었어요. 화면을 다시 열어 주세요.", 409);
+
+  const previous = await readChecklist(round.id);
+  if (missingChecklistSchema(previous.error)) return notReady();
+  if (previous.error) return fail("기존 양식을 확인하지 못했어요. 다시 시도해 주세요.", 500);
+  if (!previous.path || !previous.template) return fail("삭제할 점검표 양식이 없어요.", 404);
+  if ((body.version || null) !== previous.template.version) return fail("다른 곳에서 양식이 바뀌었어요. 화면을 다시 열어 주세요.", 409);
+
+  const supa = db();
+  const { data, error } = await supa.from("checklist_templates").delete().eq("round_id", round.id).eq("file_path", previous.path).select("round_id").maybeSingle();
+  if (error || !data) return missingChecklistSchema(error) ? notReady() : fail("양식을 삭제하지 못했어요. 회차 잠금 또는 다른 곳에서 바꾼 양식이 있는지 확인해 주세요.", 409);
+  if (previous.path.startsWith(`${round.id}/checklist/`)) await supa.storage.from("uploads").remove([previous.path]);
+  return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+}
+
 export async function GET(req: Request) {
   const round = await getCurrentRound().catch(() => null);
   if (!round) return fail("점검 회차가 없어요.", 404);

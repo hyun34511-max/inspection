@@ -51,6 +51,13 @@ export function UploadButton({ roundId, roundName, locked, pending }: { roundId:
       >
         엑셀 업로드
       </button>
+      <a
+        href="/upload-template.xlsx"
+        download="엑셀 업로드 양식.xlsx"
+        className="whitespace-nowrap rounded-full border border-gray-300 bg-white px-4 py-1.5 text-sm font-semibold text-ink hover:bg-gray-50"
+      >
+        엑셀 양식 다운로드
+      </a>
       <input
         ref={inputRef}
         type="file"

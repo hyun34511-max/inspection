@@ -19,10 +19,10 @@ export function Sidebar({ mapKey }: { mapKey: string }) {
   const path = usePathname();
   return (
     <nav aria-label="주 메뉴" className="hidden w-60 shrink-0 border-r border-gray-200/70 bg-white md:block">
-      <div className="flex items-center gap-2.5 px-5 py-6">
+      <Link href="/" className="flex items-center gap-2.5 px-5 py-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
         <BrandMark />
         <span className="text-[17px] font-extrabold tracking-tight text-ink">현장점검 <span className="text-blue-600">통합관리</span></span>
-      </div>
+      </Link>
       <ul className="space-y-1 px-3">
         {NAV_ITEMS.map((item) => (
           <li key={item.href}>

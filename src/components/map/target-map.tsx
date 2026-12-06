@@ -346,6 +346,10 @@ export function TargetMap({ roundId, roundName, targets, jsKey, initialStatus = 
   function openFromList(t: MapTarget) {
     // 지도 위치가 없는 대상지는 바로 결과 입력 화면으로
     if (!hasLoc(t)) return openInspection(inspectHref(t.id));
+    if (openId === t.id) {
+      setOpenId(null);
+      return;
+    }
     setOpenId(t.id);
     setMobileView("map");
   }
@@ -576,7 +580,7 @@ function infoBox(t: MapTarget, onClose: () => void, isStart: boolean, onStart: (
 
 type Seq = { n: number; distance: number | null } | undefined;
 
-function TargetRow({ t, sq, showSeq, checked, onCheck, onOpen }: { t: MapTarget; sq: Seq; showSeq: boolean; open: boolean; checked: boolean; onCheck: () => void; onOpen: () => void }) {
+function TargetRow({ t, sq, showSeq, open, checked, onCheck, onOpen }: { t: MapTarget; sq: Seq; showSeq: boolean; open: boolean; checked: boolean; onCheck: () => void; onOpen: () => void }) {
   const m = STATUS_META[t.status];
   const loc = hasLoc(t);
   return (
@@ -587,7 +591,7 @@ function TargetRow({ t, sq, showSeq, checked, onCheck, onOpen }: { t: MapTarget;
         </span>
       )}
       <input type="checkbox" className="mt-1" checked={checked} onChange={onCheck} aria-label={`${t.name ?? "이름 없음"} 선택`} />
-      <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
+      <button type="button" aria-pressed={open} onClick={onOpen} className="min-w-0 flex-1 text-left">
         <span className="flex items-center gap-1.5">
           <span className="shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold text-white" style={{ background: m.color }}>{m.label}</span>
           <span className="truncate text-sm font-medium">{t.name || "(이름 없음)"}</span>

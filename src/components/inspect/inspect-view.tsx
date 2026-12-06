@@ -14,9 +14,12 @@ export function InspectView({ roundId, roundName, locked, targets, template, ini
   const router = useRouter();
   const returnsToMap = Boolean(closeMapInspection || backTo);
   const [saved, setSaved] = useState<string | null>(null);
-  const [replacement, setReplacement] = useState<ChecklistTemplate | null>(null);
-  const activeTemplate = replacement ?? template;
-  const checklistBar = <ChecklistBar roundId={roundId} template={activeTemplate} locked={locked} onChange={setReplacement} />;
+  const [replacement, setReplacement] = useState<{ roundId: string; template: ChecklistTemplate | null } | null>(null);
+  const activeTemplate = replacement?.roundId === roundId ? replacement.template : template;
+  const checklistBar = <ChecklistBar roundId={roundId} template={activeTemplate} locked={locked} onChange={(next) => {
+    setReplacement({ roundId, template: next });
+    if (!next) router.refresh();
+  }} />;
   const [selId, setSelId] = useState<string | null>(targets.some((t) => t.id === initialId) ? initialId : null);
   const [q, setQ] = useState("");
   const [statuses, setStatuses] = useState<Set<TargetStatus>>(() => new Set(STATUS_ORDER));

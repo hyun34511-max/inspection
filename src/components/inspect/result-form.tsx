@@ -187,9 +187,12 @@ export function ResultForm({ target, locked, template, savedTemplate, mobileTemp
             </button>
             <input ref={nativeCam} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-hidden="true"
               onChange={(e) => { addPhotos(e.target.files); e.target.value = ""; }} />
-            <label className="flex-1 cursor-pointer rounded-full border border-gray-300 py-2 text-center text-sm hover:bg-gray-50">
+            <label className="relative flex-1 cursor-pointer overflow-hidden rounded-full border border-gray-300 py-2 text-center text-sm hover:bg-gray-50">
               앨범에서 선택
-              <input type="file" accept="image/*,.heic,.heif" multiple className="sr-only" aria-label="앨범에서 사진 선택"
+              {/* 확장자(.heic)를 accept 에 넣으면 안드로이드 앨범이 비고, 1px 로 숨기면 눌리지 않습니다. */}
+              <input type="file" accept="image/*,image/heic,image/heif" multiple aria-label="앨범에서 사진 선택"
+                className="absolute inset-0 z-10 block w-full cursor-pointer opacity-0"
+                style={{ fontSize: "100px" }}
                 onChange={(e) => { addPhotos(e.target.files); e.target.value = ""; }} />
             </label>
           </div>
